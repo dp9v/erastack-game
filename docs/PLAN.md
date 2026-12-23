@@ -15,7 +15,7 @@ Items marked **(proposed)** were not discussed yet. Please check them.
 | Player | No | Join a room with a name and room code |
 | Room creator | No | Create a room, then pick a public set or upload a ZIP set for that room |
 | Set owner | Yes, open registration | All of the above, plus save sets on the server and ask for them to be made public |
-| Administrator | Yes | Approve or reject sets, block users, reset passwords, remove sets |
+| Administrator | Yes | Approve or reject sets, extend room lifetime, block users, reset passwords, remove sets |
 
 - Every registered user is a set owner. No grant from the administrator is needed.
 - Anyone, with or without an account, can use the card editor and download a set as a ZIP.
@@ -26,6 +26,8 @@ Items marked **(proposed)** were not discussed yet. Please check them.
 **Room lifetime**
 - A room is fully deleted 3 hours after it is created, even if a game is still running. The set uploaded for it,
   including its images, is deleted with it. Sets saved on the server are not affected.
+- The administrator can extend a room's lifetime before it expires. A deleted room cannot be restored.
+- Each extension adds 3 hours to the closing time and can be repeated. **(proposed)**
 - The room shows when it will close. **(proposed)**
 
 ## 2. Game rules
@@ -80,7 +82,7 @@ my-set.zip
 
 **Use in a room**
 - A room creator picks a public set or uploads a ZIP. An uploaded set is used for that room only and deleted with
-  the room, at the latest 3 hours after the room was created.
+  the room, 3 hours after the room was created unless the administrator extends it.
 - A set owner can also save a set to the server.
 
 **Publishing**
@@ -151,7 +153,7 @@ docs/
 6. Result: winners, play again.
 7. Card editor.
 8. My sets (set owners), with review status.
-9. Administration: users, sets and the review queue.
+9. Administration: users, sets, the review queue and active rooms with their closing times.
 
 Every screen works on phones and computers. On a phone the timeline scrolls, and cards are placed by
 tapping a card and then a slot, with no dragging required. The visual design will be reworked later, so

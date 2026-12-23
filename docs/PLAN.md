@@ -19,23 +19,30 @@ Items marked **(proposed)** are not approved yet. Each one needs the owner's app
 
 - Every registered user is a set owner. No grant from the administrator is needed.
 - Anyone, with or without an account, can use the card editor and download a set as a ZIP.
-- A room creator is recognised by a secret kept in their browser, which gives them control of that room. **(proposed)**
-- Accounts use a username and password, with no email. **(proposed)**
-- The first administrator is created with a command on the server. **(proposed)**
+- A room creator is recognised by a secret kept in their browser, which gives them control of that room.
+- Accounts use a username and password, with no email.
+- People can also log in with GitHub, Google, Yandex, Microsoft or Facebook. Each provider is switched on by adding its
+  keys to `.env`. A social login makes its own account; it is not joined to a password account with the same name.
+- The first administrator is created from `.env` when the server first starts.
 
 **Room lifetime**
 - A room is fully deleted 3 hours after it is created, even if a game is still running. The set uploaded for it,
   including its images, is deleted with it. Sets saved on the server are not affected.
 - The administrator can extend a room's lifetime before it expires. A deleted room cannot be restored.
-- Each extension adds 3 hours to the closing time and can be repeated. **(proposed)**
-- The room shows when it will close. **(proposed)**
+- Each extension adds 3 hours to the closing time and can be repeated.
+- The room shows when it will close.
+
+**Public rooms**
+- The room creator chooses whether a room is private (joined by code or link) or public.
+- Public rooms are listed on the home page and have no password, so anyone can join and play.
 
 ## 2. Game rules
 
 **Setup**
 1. The room creator picks a set, the maximum number of players and the cards per player.
-2. Players join by room code or link. The creator can also play. **(proposed)**
-3. On start, one card goes face up on the timeline and each player gets a hand. Turn order is random. **(proposed)**
+2. Players join by room code or link. The creator can also play.
+   Everyone except the creator presses **Ready**, then the creator starts the game.
+3. On start, one card goes face up on the timeline and each player gets a hand. Turn order is random.
 
 **Turn**
 1. The active player picks a card from their hand and a slot on the timeline.
@@ -47,10 +54,13 @@ Items marked **(proposed)** are not approved yet. Each one needs the owner's app
 - When someone empties their hand, the round is finished so everyone has had the same number of turns.
   All players with empty hands share the win.
 - If the deck runs out and a replacement is needed, the game ends after that round and the players with
-  the fewest cards share the win. **(proposed)**
+  the fewest cards share the win. The replacement that could not be drawn still counts as a card in hand, so a wrong last
+  card cannot win.
 
-There are no timers and no challenges. Because there are no timers, the room creator can skip or remove a
-disconnected player, so one lost phone does not stop the game. **(proposed)**
+There are no timers and no challenges. Because there are no timers, the room creator can skip a disconnected player, so
+one lost phone does not stop the game. The creator can also remove any player and pause the game.
+
+Anyone with the code can watch without playing, for example on a TV. Everyone sees a log of past moves.
 
 ## 3. Dates
 
@@ -89,7 +99,7 @@ my-set.zip
 - A saved set is private: only its owner can use it.
 - To publish a set, its owner clicks **Publish**. It is sent for review and becomes public only after the
   administrator approves it.
-- The administrator can reject it, with a reason, or remove a public set. **(proposed)**
+- The administrator can reject it, with a reason, or remove a public set.
 - Editing a public set only means the new version needs approval. The old version keeps working normally until
   then.
 
@@ -100,7 +110,7 @@ my-set.zip
 - Editing a set does not restart the 6 months.
 - The owner sees the deletion date and can download the set as a ZIP before it.
 
-**Limits** (configurable, defaults **proposed**): ZIP 50 MB, unpacked 100 MB, 500 cards, 2 MB per image,
+**Limits** (configurable, defaults shown): ZIP 50 MB, unpacked 100 MB, 500 cards, 2 MB per image,
 JPEG, PNG or WebP only.
 
 ## 5. Architecture
@@ -122,23 +132,27 @@ Browser (React) ── HTTPS: accounts, sets, uploads ──┐
 | Delivery | One Docker image (amd64 and arm64) with the frontend embedded in the Go binary |
 | Deployment | Docker and Docker Compose, with written instructions; one command where possible |
 | Main hosting target | A VDS |
-| HTTPS | Caddy as a reverse proxy in the Compose file **(proposed)** |
+| HTTPS | Caddy as a reverse proxy in the Compose file |
 
 **Stored in the database:** users, login sessions, saved sets and their review status, cards.
 
 **Kept in memory:** rooms and running games. A server restart ends current games, which is acceptable for
-the first version. **(proposed)**
+the first version.
 
-**Planned layout**
+**Layout**
 
 ```
-cmd/server/          entry point and admin command
+cmd/server/          entry point, health check and backup command
 internal/game/       rules and date comparison, no network or database code
 internal/room/       rooms, connections, reconnects
 internal/cardset/    ZIP reading and validation, images
-internal/auth/       accounts and roles
+internal/auth/       passwords and social logins
+internal/limits/     every limit, in one place
+internal/server/     HTTP API
 internal/store/      SQLite and migrations
 web/                 React app
+e2e/                 end-to-end tests
+samples/             card sets to try
 docs/
 ```
 
@@ -151,7 +165,6 @@ docs/
 - Passwords are hashed with argon2id. Cookies are `HttpOnly`, `Secure` and `SameSite`.
 - Rooms and uploads need no account, so limit the rate of room creation, uploads, registrations, logins and
   room-code attempts by IP address, cap rooms per address and in total, and cap the disk space for uploads.
-  **(proposed)**
 - Expired rooms and their uploaded files are deleted automatically. Files left over after a server restart
   are deleted at startup.
 
@@ -162,16 +175,15 @@ docs/
 - Everything runs with one command where possible: `docker compose up -d`.
 - A VDS is the main hosting target, so its problems are planned for in advance.
 
-**One-command setup (proposed)**
+**One-command setup**
 - Compose starts two services: the Go server, with the frontend inside, and Caddy.
 - Settings live in one `.env` file, with a documented `.env.example`. Only the domain and the administrator
   password have to be filled in.
 - The server creates and migrates the database at startup, and creates the first administrator from `.env`.
-  This replaces the admin command.
 - Ready-made images are published by CI, so the VDS does not build anything.
 - Before the first run, the owner still has to install Docker and point the domain to the VDS.
 
-**Expected VDS problems (proposed)**
+**Expected VDS problems**
 
 | Problem | Plan |
 |---|---|
@@ -180,12 +192,12 @@ docs/
 | Proxy hides visitor addresses | Trust forwarded addresses from Caddy only, so rate limits work |
 | Idle WebSockets get dropped | Regular pings and automatic reconnect |
 | Open ports | Publish only 80 and 443; the Go server is reachable only through Caddy |
-| Small memory | Target: runs on 1 CPU and 1 GB RAM |
+| Small memory | **(proposed)** Target: runs on 1 CPU and 1 GB RAM. Not measured yet |
 | Disk fills up | Cap upload space, delete expired rooms, rotate container logs |
 | Data loss | Data in one volume; a documented backup and restore command, with copies kept off the VDS |
 | Crash or reboot | `restart: unless-stopped` and a health check |
 | Updates | Pull and restart with one command; version-pinned images; back up before migrations |
-| Restart ends games | Announce updates, or restart when no rooms are active |
+| Restart ends games | **(proposed)** Announce updates, or restart when no rooms are active |
 | Secrets | Kept in `.env`, never in the repository or the image |
 
 ### CI/CD and tests
@@ -195,8 +207,9 @@ docs/
 - The backend has base unit tests.
 - End-to-end tests run against the full setup.
 
-**Details (proposed)**
-- CI runs in GitHub Actions on every pull request and on `master`; a failing step blocks the merge.
+**Details**
+- CI runs in GitHub Actions on every pull request and on `master`; a failing step blocks the merge
+  (this needs a branch protection rule on GitHub).
 - Steps: Go lint and unit tests, frontend type check and build, Docker image build, end-to-end tests.
 - Unit tests start with game rules, date comparison, ZIP validation, roles, room expiry and private set expiry.
 - End-to-end tests use Playwright. They start the whole Compose setup, including Caddy over HTTP, with an
@@ -210,7 +223,7 @@ docs/
 
 **Required:** it must be possible to add some kind of monetization later. None is built in the first version.
 
-**Preparation (proposed)**
+**Preparation**
 - Keep limits (room lifetime, upload size, number of saved sets) in one place, so they can differ per account.
 - Give every user a permanent ID that payments can refer to.
 - Keep payment code separate from the game rules.
@@ -273,12 +286,12 @@ Based on the [SIGame web client](https://github.com/VladimirKhil/SIOnline) docum
 | Content is a package file (`.siq`, a ZIP), uploaded for a game or picked from an online library | Same: ZIP set or public set |
 | Separate package editor | Card editor |
 | Roles in a room: showman (human or bot), players, viewers; the creator is the host | Host and players; the server judges moves, so there is no showman |
-| Lobby listing games, with search and optional password | **(proposed)** Public or private room, optional password |
+| Lobby listing games, with search and optional password | Public rooms are listed on the home page, without passwords; private rooms are not listed |
 | Join from the lobby or by PIN | Room code and link |
-| Players press Ready, the host starts | **(proposed)** Same |
-| Host adds seats, kicks, bans and pauses | **(proposed)** Kick and pause |
-| Viewers can watch and chat | **(proposed)** Viewers, useful as a TV screen |
-| In-game chat and game log | No chat. **(proposed)** Game log only |
+| Players press Ready, the host starts | Same |
+| Host adds seats, kicks, bans and pauses | Kick and pause |
+| Viewers can watch and chat | Viewers, useful as a TV screen |
+| In-game chat and game log | No chat, game log only |
 | Automatic reconnect | Same |
 | Single play against bots | Not in the first version **(proposed)** |
 | Time limits and appeals | Left out, as already decided |

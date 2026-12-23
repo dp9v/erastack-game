@@ -108,9 +108,12 @@ Browser (React) ── HTTPS: accounts, sets, uploads ──┐
 | Real time | WebSocket (`github.com/coder/websocket`) |
 | Database | SQLite (`modernc.org/sqlite`, no C compiler needed) |
 | Frontend | React, TypeScript, Vite |
+| Mobile | Handled by the frontend: one responsive web app, no native app |
 | Translations | `react-i18next`, English and Russian |
 | Delivery | One Docker image (amd64 and arm64) with the frontend embedded in the Go binary |
-| HTTPS | A reverse proxy such as Caddy |
+| Deployment | Docker and Docker Compose, with written instructions; one command where possible |
+| Main hosting target | A VDS |
+| HTTPS | Caddy as a reverse proxy in the Compose file **(proposed)** |
 
 **Stored in the database:** users, login sessions, saved sets and their review status, cards.
 
@@ -143,7 +146,56 @@ docs/
 - Expired rooms and their uploaded files are deleted automatically. Files left over after a server restart
   are deleted at startup.
 
-## 7. Screens
+## 7. Deployment on a VDS
+
+**Required**
+- The project ships a Dockerfile, a `docker-compose.yml` and instructions for them.
+- Everything runs with one command where possible: `docker compose up -d`.
+- A VDS is the main hosting target, so its problems are planned for in advance.
+
+**One-command setup (proposed)**
+- Compose starts two services: the Go server, with the frontend inside, and Caddy.
+- Settings live in one `.env` file, with a documented `.env.example`. Only the domain and the administrator
+  password have to be filled in.
+- The server creates and migrates the database at startup, and creates the first administrator from `.env`.
+  This replaces the admin command.
+- Ready-made images are published by CI, so the VDS does not build anything.
+- Before the first run, the owner still has to install Docker and point the domain to the VDS.
+
+**Expected VDS problems (proposed)**
+
+| Problem | Plan |
+|---|---|
+| HTTPS certificates | Caddy gets and renews them; its data is kept in a volume |
+| No domain yet | An HTTP-only mode for testing; login and uploads are not safe in it |
+| Proxy hides visitor addresses | Trust forwarded addresses from Caddy only, so rate limits work |
+| Idle WebSockets get dropped | Regular pings and automatic reconnect |
+| Open ports | Publish only 80 and 443; the Go server is reachable only through Caddy |
+| Small memory | Target: runs on 1 CPU and 1 GB RAM |
+| Disk fills up | Cap upload space, delete expired rooms, rotate container logs |
+| Data loss | Data in one volume; a documented backup and restore command, with copies kept off the VDS |
+| Crash or reboot | `restart: unless-stopped` and a health check |
+| Updates | Pull and restart with one command; version-pinned images; back up before migrations |
+| Restart ends games | Announce updates, or restart when no rooms are active |
+| Secrets | Kept in `.env`, never in the repository or the image |
+
+## 8. Future monetization
+
+**Required:** it must be possible to add some kind of monetization later. None is built in the first version.
+
+**Preparation (proposed)**
+- Keep limits (room lifetime, upload size, number of saved sets) in one place, so they can differ per account.
+- Give every user a permanent ID that payments can refer to.
+- Keep payment code separate from the game rules.
+
+**To decide before adding it**
+- What is paid for, for example longer rooms, higher limits or premium sets.
+- Room creators have no account, so anything paid needs an optional account or a one-time code.
+- Accounts have no email, which payments and receipts usually need.
+- The MIT license lets anyone else host the game and charge for it.
+- Selling user-made sets needs rules on who owns the text and images.
+
+## 9. Screens
 
 1. Home: create a room, join by code, log in, open the editor.
 2. Register and log in.
@@ -159,30 +211,30 @@ Every screen works on phones and computers. On a phone the timeline scrolls, and
 tapping a card and then a slot, with no dragging required. The visual design will be reworked later, so
 game logic stays separate from the look.
 
-## 8. Milestones
+## 10. Milestones
 
 Each one ends with something that can be tried.
 
 | # | Milestone | Done when |
 |---|---|---|
-| 1 | Project skeleton: Go server, React app, Docker image, tests in CI | The container serves a page |
+| 1 | Project skeleton: Go server, React app, Docker image, tests in CI | `docker compose up -d` serves a page |
 | 2 | Game rules and date comparison | Unit tests cover mixed precision, BC, wrong placement, shared win, empty deck |
 | 3 | ZIP format, validation, editor | A set can be made, downloaded and reopened; bad ZIPs are rejected |
 | 4 | Rooms and play, using an uploaded ZIP | Several devices finish a game, including a reconnect |
 | 5 | Accounts and roles | Registration and login work, and a room can be created without an account |
 | 6 | Saved and public sets, administration | A set owner submits a set, the administrator approves it and someone else plays it |
 | 7 | English and Russian, phone layout, polish | All screens work in both languages on a phone |
-| 8 | Release: HTTPS setup, room expiry and limits, README, license, sample set | Someone else can host it by following the README |
+| 8 | Release: HTTPS setup, VDS instructions, backups, room expiry and limits, README, license, sample set | Someone else can host it by following the README |
 
 Room creation and uploads are open to anyone, so the server should not be public before the limits and room
 expiry of milestone 8 are in place.
 
-## 9. Not in the first version
+## 11. Not in the first version
 
 Timers, challenges, in-game chat, a separate TV table screen, CSV import, email and password recovery, game history and
 statistics.
 
-## 10. Principles shared with SIGame
+## 12. Principles shared with SIGame
 
 Based on the [SIGame web client](https://github.com/VladimirKhil/SIOnline) documentation and source, read on
 2026-12-23. The game server is not part of that repository.

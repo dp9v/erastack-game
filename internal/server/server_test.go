@@ -1,0 +1,366 @@
+package server
+
+import (
+	"archive/tar"
+	"archive/zip"
+	"bytes"
+	"compress/gzip"
+	"encoding/json"
+	"fmt"
+	"io"
+	"net/http"
+	"net/http/cookiejar"
+	"net/http/httptest"
+	"net/url"
+	"strings"
+	"testing"
+	"testing/fstest"
+	"time"
+
+	"github.com/coder/websocket"
+	"github.com/coder/websocket/wsjson"
+	"github.com/dp9v/erastack-game/internal/auth"
+	"github.com/dp9v/erastack-game/internal/limits"
+	"github.com/dp9v/erastack-game/internal/store"
+)
+
+type app struct {
+	t   *testing.T
+	srv *Server
+	url string
+	dir string
+}
+
+func start(t *testing.T, change func(*Config)) *app {
+	t.Helper()
+	cfg := Config{DataDir: t.TempDir(), PublicURL: "http://x.test", Limits: limits.Default(),
+		Web: fstest.MapFS{"index.html": {Data: []byte("home")}, "assets/a.js": {Data: []byte("js")}}}
+	if change != nil {
+		change(&cfg)
+	}
+	st, err := store.Open(cfg.DataDir, cfg.Limits)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { st.Close() })
+	if _, err := st.CreateUser("admin", auth.HashPassword("adminpass"), true, time.Now()); err != nil {
+		t.Fatal(err)
+	}
+	s, err := New(cfg, st)
+	if err != nil {
+		t.Fatal(err)
+	}
+	h := httptest.NewServer(s.Handler())
+	t.Cleanup(h.Close)
+	return &app{t, s, h.URL, cfg.DataDir}
+}
+
+type browser struct {
+	*app
+	c *http.Client
+}
+
+func (a *app) browser() *browser {
+	jar, _ := cookiejar.New(nil)
+	return &browser{a, &http.Client{Jar: jar}}
+}
+
+// call sends JSON, or raw bytes, and expects the status.
+func (b *browser) call(method, path string, in any, status int, out any) {
+	b.t.Helper()
+	var r io.Reader
+	switch v := in.(type) {
+	case nil:
+	case []byte:
+		r = bytes.NewReader(v)
+	default:
+		data, _ := json.Marshal(v)
+		r = bytes.NewReader(data)
+	}
+	req, _ := http.NewRequest(method, b.url+path, r)
+	res, err := b.c.Do(req)
+	if err != nil {
+		b.t.Fatal(err)
+	}
+	defer res.Body.Close()
+	data, _ := io.ReadAll(res.Body)
+	if res.StatusCode != status {
+		b.t.Fatalf("%s %s: status %d, want %d: %s", method, path, res.StatusCode, status, data)
+	}
+	if raw, ok := out.(*[]byte); ok {
+		*raw = data
+	} else if out != nil {
+		if err := json.Unmarshal(data, out); err != nil {
+			b.t.Fatalf("%s: %v", data, err)
+		}
+	}
+}
+
+func (b *browser) login(name, password string, register bool) *browser {
+	b.t.Helper()
+	path := "/api/auth/login"
+	if register {
+		path = "/api/auth/register"
+	}
+	b.call("POST", path, credentials{name, password}, 200, nil)
+	return b
+}
+
+func setZip(title string, cards int) []byte {
+	var list []string
+	for i := range cards {
+		list = append(list, fmt.Sprintf(`{"text":"card %d","date":{"year":%d}}`, i, 1000+i))
+	}
+	var buf bytes.Buffer
+	zw := zip.NewWriter(&buf)
+	f, _ := zw.Create("set.json")
+	fmt.Fprintf(f, `{"version":1,"title":%q,"cards":[%s]}`, title, strings.Join(list, ","))
+	zw.Close()
+	return buf.Bytes()
+}
+
+func roomPath(options, set string) string {
+	return "/api/rooms?" + url.Values{"options": {options}, "set": {set}}.Encode()
+}
+
+const twoPlayers = `{"maxPlayers":2,"cardsPerPlayer":1,"name":"Ann","public":true}`
+
+func TestRoles(t *testing.T) {
+	a := start(t, nil)
+	guest, user, admin := a.browser(), a.browser().login("ann", "password1", true), a.browser().login("admin", "adminpass", false)
+	for _, p := range []string{"users", "sets", "review", "rooms"} {
+		guest.call("GET", "/api/admin/"+p, nil, 401, nil)
+		user.call("GET", "/api/admin/"+p, nil, 403, nil)
+		admin.call("GET", "/api/admin/"+p, nil, 200, nil)
+	}
+	guest.call("POST", "/api/sets", setZip("x", 3), 401, nil)
+	guest.call("GET", "/api/my/sets", nil, 401, nil)
+
+	var users []store.User
+	admin.call("GET", "/api/admin/users", nil, 200, &users)
+	var ann, root string
+	for _, u := range users {
+		if u.Admin {
+			root = u.ID
+		} else {
+			ann = u.ID
+		}
+	}
+	admin.call("POST", "/api/admin/users/"+root+"/block", map[string]bool{"blocked": true}, 403, nil)
+	admin.call("POST", "/api/admin/users/"+ann+"/block", map[string]bool{"blocked": true}, 200, nil)
+	user.call("GET", "/api/my/sets", nil, 401, nil)
+	user.call("POST", "/api/auth/login", credentials{"ann", "password1"}, 403, nil)
+	admin.call("POST", "/api/admin/users/"+ann+"/block", map[string]bool{"blocked": false}, 200, nil)
+	var reset struct{ Password string }
+	admin.call("POST", "/api/admin/users/"+ann+"/password", nil, 200, &reset)
+	user.call("POST", "/api/auth/login", credentials{"ann", "password1"}, 401, nil)
+	user.login("Ann", reset.Password, false)
+	user.call("POST", "/api/auth/logout", nil, 200, nil)
+	user.call("GET", "/api/my/sets", nil, 401, nil)
+}
+
+func TestPublishAndPlay(t *testing.T) {
+	a := start(t, nil)
+	ann, bob, guest, admin := a.browser().login("ann", "password1", true), a.browser().login("bob", "password1", true),
+		a.browser(), a.browser().login("admin", "adminpass", false)
+	var made struct{ ID string }
+	ann.call("POST", "/api/sets", setZip("One", 5), 200, &made)
+	path := "/api/sets/" + made.ID
+
+	// A private set exists for its owner only.
+	bob.call("PUT", path, setZip("Hack", 5), 404, nil)
+	bob.call("DELETE", path, nil, 404, nil)
+	bob.call("GET", path+"/zip", nil, 404, nil)
+	bob.call("POST", path+"/publish", nil, 404, nil)
+	bob.call("POST", roomPath(twoPlayers, made.ID), nil, 404, nil)
+	ann.call("POST", roomPath(twoPlayers, made.ID), nil, 200, nil)
+
+	ann.call("POST", path+"/publish", nil, 200, nil)
+	guest.call("POST", roomPath(twoPlayers, made.ID), nil, 404, nil)
+	var queue []store.SetInfo
+	admin.call("GET", "/api/admin/review", nil, 200, &queue)
+	if len(queue) != 1 || queue[0].Title != "One" {
+		t.Fatalf("got %+v", queue)
+	}
+	var data []byte
+	admin.call("GET", path+"/zip?version=review", nil, 200, &data)
+	if _, err := zip.NewReader(bytes.NewReader(data), int64(len(data))); err != nil {
+		t.Error(err)
+	}
+	admin.call("POST", "/api/admin/sets/"+made.ID+"/approve", decision{VersionID: "stale"}, 409, nil)
+	admin.call("POST", "/api/admin/sets/"+made.ID+"/approve", decision{VersionID: queue[0].VersionID}, 200, nil)
+	var public []store.SetInfo
+	guest.call("GET", "/api/sets", nil, 200, &public)
+	if len(public) != 1 {
+		t.Fatalf("got %+v", public)
+	}
+	guest.call("POST", roomPath(twoPlayers, made.ID), nil, 200, nil)
+	admin.call("DELETE", path, nil, 200, nil)
+	guest.call("POST", roomPath(twoPlayers, made.ID), nil, 404, nil)
+}
+
+func TestRoomOverWebSocket(t *testing.T) {
+	a := start(t, nil)
+	b := a.browser()
+	b.call("POST", roomPath(twoPlayers, ""), setZip("x", 2), 400, nil)
+	b.call("POST", roomPath(twoPlayers, ""), []byte("junk"), 400, nil)
+	var tok struct{ Code, HostToken, PlayerToken string }
+	b.call("POST", roomPath(twoPlayers, ""), setZip("x", 3), 200, &tok)
+	var list []struct{ Code string }
+	b.call("GET", "/api/rooms", nil, 200, &list)
+	if len(list) != 1 || list[0].Code != tok.Code {
+		t.Fatalf("got %+v", list)
+	}
+	c, _, err := websocket.Dial(t.Context(), a.url+"/api/rooms/"+tok.Code+"/ws", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer c.CloseNow()
+	wsjson.Write(t.Context(), c, map[string]string{"playerToken": tok.PlayerToken, "hostToken": tok.HostToken})
+	var m struct {
+		Type, Error string
+		State       struct {
+			You    string
+			IsHost bool
+			Phase  string
+		}
+	}
+	read := func() {
+		t.Helper()
+		if err := wsjson.Read(t.Context(), c, &m); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if read(); m.Type != "state" || !m.State.IsHost || m.State.You == "" {
+		t.Fatalf("got %+v", m)
+	}
+	wsjson.Write(t.Context(), c, map[string]string{"type": "start"})
+	if read(); m.Type != "error" || m.Error != "not_enough_players" {
+		t.Fatalf("got %+v", m)
+	}
+	a.srv.rooms.Expire(time.Now().Add(4 * time.Hour))
+	if read(); m.Type != "closed" {
+		t.Fatalf("got %+v", m)
+	}
+}
+
+func TestLimits(t *testing.T) {
+	a := start(t, func(c *Config) {
+		c.TrustProxy = true
+		c.Limits.ZipBytes = 1000
+		c.Limits.Rates = map[limits.Action]int{limits.Login: 2, limits.RoomCode: 2, limits.Upload: 9, limits.CreateRoom: 9, limits.Register: 1}
+	})
+	b := a.browser()
+	bad := credentials{"nobody", "password1"}
+	b.call("POST", "/api/auth/login", bad, 401, nil)
+	b.call("POST", "/api/auth/login", bad, 401, nil)
+	b.call("POST", "/api/auth/login", bad, 429, nil)
+	b.call("POST", roomPath(twoPlayers, ""), setZip("x", 500), 413, nil)
+	var tok struct{ Code string }
+	b.call("POST", roomPath(twoPlayers, ""), setZip("x", 3), 200, &tok)
+	for range 5 { // a right code costs nothing
+		b.call("GET", "/api/rooms/"+tok.Code, nil, 200, nil)
+	}
+	b.call("GET", "/api/rooms/AAAAAA", nil, 404, nil)
+	b.call("GET", "/api/rooms/AAAAAB", nil, 404, nil)
+	b.call("GET", "/api/rooms/AAAAAC", nil, 429, nil)
+
+	req := httptest.NewRequest("GET", "/", nil)
+	req.Header.Set("X-Forwarded-For", "6.6.6.6, 2001:db8::1")
+	if got := a.srv.ip(req); got != "2001:db8::/64" {
+		t.Errorf("got %s", got)
+	}
+	a.srv.cfg.TrustProxy = false
+	if got := a.srv.ip(req); got != "192.0.2.1" {
+		t.Errorf("a forged header was believed: %s", got)
+	}
+
+	full := start(t, func(c *Config) { c.Limits.UploadDisk = c.Limits.UnpackedBytes })
+	full.browser().call("POST", roomPath(twoPlayers, ""), setZip("x", 3), 507, nil)
+}
+
+func TestCrossSiteAndPages(t *testing.T) {
+	a := start(t, nil)
+	req, _ := http.NewRequest("POST", a.url+"/api/auth/logout", nil)
+	req.Header.Set("Sec-Fetch-Site", "cross-site")
+	res, _ := http.DefaultClient.Do(req)
+	if res.StatusCode != 403 {
+		t.Errorf("cross-site POST: %d", res.StatusCode)
+	}
+	var page []byte
+	b := a.browser()
+	b.call("GET", "/room/ABC", nil, 200, &page)
+	if string(page) != "home" {
+		t.Errorf("got %s", page)
+	}
+	b.call("GET", "/assets/gone.js", nil, 404, nil)
+	b.call("GET", "/api/nope", nil, 404, nil)
+}
+
+func TestSocialLogin(t *testing.T) {
+	idp := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		if r.URL.Path == "/token" {
+			w.Write([]byte(`{"access_token":"t","token_type":"bearer"}`))
+			return
+		}
+		w.Write([]byte(`{"id":7,"login":"octo"}`))
+	}))
+	defer idp.Close()
+	a := start(t, func(c *Config) {
+		c.Providers = auth.Providers(func(k string) string {
+			if strings.HasPrefix(k, "GITHUB") {
+				return "k"
+			}
+			return ""
+		}, c.PublicURL)
+		c.Providers[0].Config.Endpoint.TokenURL = idp.URL + "/token"
+		c.Providers[0].UserURL = idp.URL + "/user"
+	})
+	b := a.browser()
+	b.c.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
+	follow := func(path string) *url.URL {
+		t.Helper()
+		res, err := b.c.Get(a.url + path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		res.Body.Close()
+		u, err := res.Location()
+		if err != nil {
+			t.Fatal(res.Status)
+		}
+		return u
+	}
+	state := follow("/api/auth/github/start").Query().Get("state")
+	if u := follow("/api/auth/github/callback?code=c&state=forged"); u.Path != "/login" {
+		t.Errorf("forged state accepted: %s", u)
+	}
+	state = follow("/api/auth/github/start").Query().Get("state")
+	if u := follow("/api/auth/github/callback?code=c&state=" + state); u.Path != "/" {
+		t.Errorf("got %s", u)
+	}
+	var cfg struct{ User *store.User }
+	b.call("GET", "/api/config", nil, 200, &cfg)
+	if cfg.User == nil || cfg.User.Username != "octo" {
+		t.Errorf("got %+v", cfg.User)
+	}
+	b.call("GET", "/api/auth/google/start", nil, 404, nil)
+}
+
+func TestBackup(t *testing.T) {
+	a := start(t, nil)
+	a.browser().login("ann", "password1", true).call("POST", "/api/sets", setZip("x", 3), 200, nil)
+	var buf bytes.Buffer
+	if err := store.Backup(a.dir, &buf); err != nil {
+		t.Fatal(err)
+	}
+	gz, err := gzip.NewReader(&buf)
+	if err != nil {
+		t.Fatal(err)
+	}
+	h, err := tar.NewReader(gz).Next()
+	if err != nil || h.Name != "erastack.db" || h.Size == 0 {
+		t.Errorf("got %+v %v", h, err)
+	}
+}

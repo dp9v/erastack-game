@@ -1,0 +1,196 @@
+package store
+
+import (
+	"errors"
+	"os"
+	"path/filepath"
+	"testing"
+	"time"
+
+	"github.com/dp9v/erastack-game/internal/cardset"
+	"github.com/dp9v/erastack-game/internal/game"
+	"github.com/dp9v/erastack-game/internal/limits"
+)
+
+var start = time.Date(2026, 1, 31, 12, 0, 0, 0, time.UTC)
+
+type fixture struct {
+	*Store
+	t     *testing.T
+	dir   string
+	owner *User
+}
+
+func setup(t *testing.T) *fixture {
+	dir := t.TempDir()
+	s, err := Open(dir, limits.Default())
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { s.Close() })
+	u, err := s.CreateUser("Ann", "hash", false, start)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return &fixture{s, t, dir, u}
+}
+
+func (f *fixture) ok(err error) {
+	f.t.Helper()
+	if err != nil {
+		f.t.Fatal(err)
+	}
+}
+
+func (f *fixture) images() string {
+	dir, err := os.MkdirTemp(f.dir, "up")
+	f.ok(err)
+	f.ok(os.WriteFile(filepath.Join(dir, "0.jpg"), []byte("x"), 0o600))
+	return dir
+}
+
+func deck(title string) *cardset.Set {
+	return &cardset.Set{Title: title, Cards: []cardset.Card{{Text: "A", Date: game.Date{Year: 1}, Image: "0.jpg"}}}
+}
+
+func (f *fixture) create() string {
+	f.t.Helper()
+	id, err := f.CreateSet(f.owner.ID, deck("one"), f.images(), start)
+	f.ok(err)
+	return id
+}
+
+func (f *fixture) dirs() int {
+	e, err := os.ReadDir(filepath.Join(f.dir, "sets"))
+	f.ok(err)
+	return len(e)
+}
+
+func (f *fixture) title(id string, w Which) string {
+	i, err := f.Set(id, w)
+	if errors.Is(err, ErrNotFound) {
+		return "-"
+	}
+	f.ok(err)
+	return i.Title
+}
+
+func TestPublishingKeepsOldVersionUntilApproval(t *testing.T) {
+	f := setup(t)
+	id := f.create()
+	if f.title(id, Public) != "-" {
+		t.Fatal("a new set must be private")
+	}
+	f.ok(f.Publish(id))
+	first, err := f.Set(id, Review)
+	f.ok(err)
+	f.ok(f.Approve(id, first.VersionID))
+	if err := f.Publish(id); !errors.Is(err, ErrNotFound) {
+		t.Errorf("publishing an unchanged public set: %v", err)
+	}
+
+	f.ok(f.UpdateSet(id, deck("two"), f.images(), start))
+	f.ok(f.Publish(id))
+	if f.title(id, Public) != "one" || f.title(id, Review) != "two" || f.dirs() != 2 {
+		t.Fatalf("public %s review %s dirs %d", f.title(id, Public), f.title(id, Review), f.dirs())
+	}
+	if err := f.Approve(id, first.VersionID); !errors.Is(err, ErrConflict) {
+		t.Errorf("approving another version: %v", err)
+	}
+	second, _ := f.Set(id, Review)
+	f.ok(f.Reject(id, second.VersionID, "blurry"))
+	info, _ := f.Set(id, Current)
+	if !info.Public || info.Pending || info.RejectReason != "blurry" || f.title(id, Public) != "one" {
+		t.Errorf("after rejection: %+v", info)
+	}
+	f.ok(f.Publish(id))
+	second, _ = f.Set(id, Review)
+	f.ok(f.Approve(id, second.VersionID))
+	if f.title(id, Public) != "two" || f.dirs() != 1 {
+		t.Errorf("public %s dirs %d", f.title(id, Public), f.dirs())
+	}
+	f.ok(f.DeleteSet(id))
+	if f.dirs() != 0 {
+		t.Error("images left behind")
+	}
+}
+
+func TestPrivateSetExpiry(t *testing.T) {
+	f := setup(t)
+	private, pending, public := f.create(), f.create(), f.create()
+	f.ok(f.Publish(pending))
+	f.ok(f.Publish(public))
+	v, _ := f.Set(public, Review)
+	f.ok(f.Approve(public, v.VersionID))
+	f.ok(f.UpdateSet(private, deck("edited"), f.images(), start.AddDate(0, 5, 0))) // does not restart
+
+	end := start.AddDate(0, 6, 0)
+	if n, err := f.Expire(end.Add(-time.Second)); n != 0 || err != nil {
+		t.Fatalf("too early: %d %v", n, err)
+	}
+	if n, err := f.Expire(end); n != 1 || err != nil {
+		t.Fatalf("got %d %v", n, err)
+	}
+	if f.title(private, Current) != "-" || f.dirs() != 2 {
+		t.Error("the private set must be gone with its images")
+	}
+	v, _ = f.Set(pending, Review)
+	f.ok(f.Reject(pending, v.VersionID, ""))
+	if n, _ := f.Expire(end); n != 1 {
+		t.Error("a rejected old set must expire")
+	}
+	if n, _ := f.Expire(end.AddDate(10, 0, 0)); n != 0 || f.title(public, Public) != "one" {
+		t.Error("public sets must not expire")
+	}
+}
+
+func TestUsersAndSessions(t *testing.T) {
+	f := setup(t)
+	if _, err := f.CreateUser("ANN", "h", false, start); !errors.Is(err, ErrTaken) {
+		t.Errorf("got %v", err)
+	}
+	f.ok(f.CreateSession("tok", f.owner.ID, start.Add(time.Hour)))
+	if u, err := f.SessionUser("tok", start); err != nil || u.Username != "Ann" {
+		t.Errorf("got %v %v", u, err)
+	}
+	if _, err := f.SessionUser("tok", start.Add(time.Hour)); !errors.Is(err, ErrNotFound) {
+		t.Errorf("expired session: %v", err)
+	}
+	f.ok(f.SetBlocked(f.owner.ID, true))
+	f.ok(f.SetBlocked(f.owner.ID, false))
+	if _, err := f.SessionUser("tok", start); !errors.Is(err, ErrNotFound) {
+		t.Errorf("blocking must end sessions: %v", err)
+	}
+}
+
+func TestIdentity(t *testing.T) {
+	f := setup(t)
+	a, err := f.UserByIdentity("github", "1", []string{"ann", "ann2"}, start)
+	f.ok(err)
+	if a.Username != "ann2" || a.ID == f.owner.ID {
+		t.Errorf("a taken name must not reach the existing account: %+v", a)
+	}
+	b, err := f.UserByIdentity("github", "1", []string{"other"}, start)
+	f.ok(err)
+	if b.ID != a.ID {
+		t.Error("the same identity must give the same user")
+	}
+	c, err := f.UserByIdentity("google", "1", []string{"x"}, start)
+	f.ok(err)
+	if c.ID == a.ID {
+		t.Error("subjects are per provider")
+	}
+}
+
+func TestReopenRemovesOrphans(t *testing.T) {
+	f := setup(t)
+	id := f.create()
+	f.ok(os.Mkdir(filepath.Join(f.dir, "sets", "orphan"), 0o700))
+	f.Close()
+	s, err := Open(f.dir, limits.Default())
+	f.ok(err)
+	f.Store = s
+	if f.dirs() != 1 || f.title(id, Current) != "one" {
+		t.Error("the set must survive, the orphan must not")
+	}
+}

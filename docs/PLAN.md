@@ -6,7 +6,7 @@ timeline. Card sets are custom. The project is open source (MIT) and self-hosted
 The name is **Erastack** (repository `erastack-game`). The project uses its own name, art and card sets, not those of the published
 Timeline game. Before publishing, check the name in trademark databases (TMview, USPTO).
 
-Items marked **(proposed)** were not discussed yet. Please check them.
+Items marked **(proposed)** are not approved yet. Each one needs the owner's approval before it is implemented.
 
 ## 1. Roles
 

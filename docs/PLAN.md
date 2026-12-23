@@ -87,9 +87,18 @@ my-set.zip
 
 **Publishing**
 - A saved set is private: only its owner can use it.
-- The owner can submit it for review. It becomes public only after the administrator approves it.
+- To publish a set, its owner clicks **Publish**. It is sent for review and becomes public only after the
+  administrator approves it.
 - The administrator can reject it, with a reason, or remove a public set. **(proposed)**
-- Changes to a public set need a new approval. The approved version stays public until then. **(proposed)**
+- Editing a public set only means the new version needs approval. The old version keeps working normally until
+  then.
+
+**Private set lifetime**
+- A private set is deleted, with its images, 6 months after it was created.
+- Approved public sets do not expire.
+- A set waiting for review is not deleted until the administrator has decided.
+- Editing a set does not restart the 6 months.
+- The owner sees the deletion date and can download the set as a ZIP before it.
 
 **Limits** (configurable, defaults **proposed**): ZIP 50 MB, unpacked 100 MB, 500 cards, 2 MB per image,
 JPEG, PNG or WebP only.
@@ -189,12 +198,12 @@ docs/
 **Details (proposed)**
 - CI runs in GitHub Actions on every pull request and on `master`; a failing step blocks the merge.
 - Steps: Go lint and unit tests, frontend type check and build, Docker image build, end-to-end tests.
-- Unit tests start with game rules, date comparison, ZIP validation, roles and room expiry.
+- Unit tests start with game rules, date comparison, ZIP validation, roles, room expiry and private set expiry.
 - End-to-end tests use Playwright. They start the whole Compose setup, including Caddy over HTTP, with an
   empty database, and drive real browsers in desktop and phone sizes.
 - End-to-end scenarios: two players finish a game from an uploaded ZIP, including a reconnect; a user
-  registers and submits a set, and the administrator approves it; an expired room is deleted (with a short
-  lifetime set for the test).
+  registers and publishes a set, and the administrator approves it; an expired room is deleted (with a short
+  lifetime set for the test); an expired private set is deleted.
 - CD: a version tag publishes the amd64 and arm64 images. Updating the VDS stays a manual command.
 
 ## 8. Future monetization
@@ -222,7 +231,7 @@ docs/
 5. Game: shared timeline, own hand, whose turn it is, card counts, reveal of the last move.
 6. Result: winners, play again.
 7. Card editor.
-8. My sets (set owners), with review status.
+8. My sets (set owners), with review status, deletion dates and the Publish button.
 9. Administration: users, sets, the review queue and active rooms with their closing times.
 
 Every screen works on phones and computers. On a phone the timeline scrolls, and cards are placed by
@@ -240,7 +249,7 @@ Each one ends with something that can be tried. Each one also adds its unit and 
 | 3 | ZIP format, validation, editor | A set can be made, downloaded and reopened; bad ZIPs are rejected |
 | 4 | Rooms and play, using an uploaded ZIP | Several devices finish a game, including a reconnect |
 | 5 | Accounts and roles | Registration and login work, and a room can be created without an account |
-| 6 | Saved and public sets, administration | A set owner submits a set, the administrator approves it and someone else plays it |
+| 6 | Saved and public sets, administration | A set owner clicks Publish, the administrator approves it and someone else plays it |
 | 7 | English and Russian, phone layout, polish | All screens work in both languages on a phone |
 | 8 | Release: HTTPS setup, VDS instructions, backups, room expiry and limits, README, license, sample set | Someone else can host it by following the README |
 

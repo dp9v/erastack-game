@@ -179,7 +179,7 @@ expiry of milestone 8 are in place.
 
 ## 9. Not in the first version
 
-Timers, challenges, a separate TV table screen, CSV import, email and password recovery, game history and
+Timers, challenges, in-game chat, a separate TV table screen, CSV import, email and password recovery, game history and
 statistics.
 
 ## 10. Principles shared with SIGame
@@ -199,7 +199,7 @@ Based on the [SIGame web client](https://github.com/VladimirKhil/SIOnline) docum
 | Players press Ready, the host starts | **(proposed)** Same |
 | Host adds seats, kicks, bans and pauses | **(proposed)** Kick and pause |
 | Viewers can watch and chat | **(proposed)** Viewers, useful as a TV screen |
-| In-game chat and game log | **(proposed)** Same |
+| In-game chat and game log | No chat. **(proposed)** Game log only |
 | Automatic reconnect | Same |
 | Single play against bots | Not in the first version **(proposed)** |
 | Time limits and appeals | Left out, as already decided |

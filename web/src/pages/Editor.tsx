@@ -1,0 +1,236 @@
+import { useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { Link, useNavigate } from 'react-router'
+import { api, ApiError } from '../api'
+import { formatDate, monthNames } from '../dates'
+import {
+  cardDate,
+  checkDraft,
+  download,
+  emptyCard,
+  emptyDraft,
+  loadDraft,
+  readZip,
+  shrinkImage,
+  storeDraft,
+  writeZip,
+  type Draft,
+  type DraftCard,
+} from '../sets'
+import { ErrorNote, Field, useApp, useTask } from '../ui'
+
+export function Editor() {
+  const { t, i18n } = useTranslation()
+  const { config } = useApp()
+  const navigate = useNavigate()
+  const [draft, setDraft] = useState<Draft>()
+  const [unsaved, setUnsaved] = useState<unknown>()
+  const { busy, error, run } = useTask()
+
+  useEffect(() => {
+    loadDraft().then((d) => setDraft(d ?? emptyDraft(i18n.language)))
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only on opening
+  }, [])
+  useEffect(() => {
+    if (!draft) return
+    const timer = setTimeout(() => {
+      storeDraft(draft).then(
+        () => setUnsaved(undefined),
+        () => setUnsaved(new ApiError('draft_not_kept')),
+      )
+    }, 400)
+    return () => clearTimeout(timer)
+  }, [draft])
+
+  if (!draft) return <main className="page muted">{t('loading')}</main>
+
+  const change = (part: Partial<Draft>) => setDraft({ ...draft, ...part })
+  const changeCard = (key: string, part: Partial<DraftCard>) =>
+    setDraft((d) => d && { ...d, cards: d.cards.map((c) => (c.key === key ? { ...c, ...part } : c)) })
+  const used = draft.title || draft.cards.some((c) => c.text)
+  const replace = (d: Draft) => (!used || confirm(t('editor.replaceSure'))) && setDraft(d)
+
+  const pack = async () => {
+    const problem = checkDraft(draft, config.limits.cards)
+    if (problem) throw problem
+    const zip = await writeZip(draft)
+    if (zip.size > config.limits.zipBytes) throw new ApiError('zip_too_large')
+    return zip
+  }
+
+  return (
+    <main className="page">
+      <h1>{t('editor.title')}</h1>
+      <p className="muted">{t('editor.lead')}</p>
+      <div className="row">
+        <button className="button quiet" onClick={() => replace(emptyDraft(i18n.language))}>
+          {t('editor.new')}
+        </button>
+        <label className="button quiet file">
+          {t('editor.open')}
+          <input
+            type="file"
+            accept=".zip,application/zip"
+            onChange={(e) => {
+              const file = e.target.files?.[0]
+              e.target.value = ''
+              if (file) run(async () => replace(await readZip(file)))
+            }}
+          />
+        </label>
+      </div>
+      {draft.setId && <p className="note">{t('editor.editingSaved')}</p>}
+      <div className="stack set-fields">
+        <Field label={t('editor.name')}>
+          <input value={draft.title} maxLength={100} onChange={(e) => change({ title: e.target.value })} />
+        </Field>
+        <Field label={t('editor.description')}>
+          <textarea value={draft.description} maxLength={1000} rows={2} onChange={(e) => change({ description: e.target.value })} />
+        </Field>
+        <Field label={t('editor.language')}>
+          <input value={draft.language} maxLength={35} onChange={(e) => change({ language: e.target.value })} />
+        </Field>
+      </div>
+      <h2>{t('cards', { count: draft.cards.length })}</h2>
+      <ol className="edit-cards">
+        {draft.cards.map((c, i) => (
+          <CardEditor
+            key={c.key}
+            n={i + 1}
+            card={c}
+            change={(part) => changeCard(c.key, part)}
+            remove={() => change({ cards: draft.cards.filter((x) => x !== c) })}
+          />
+        ))}
+      </ol>
+      <button
+        className="button quiet"
+        disabled={draft.cards.length >= config.limits.cards}
+        onClick={() => change({ cards: [...draft.cards, emptyCard()] })}
+      >
+        {t('editor.add')}
+      </button>
+      <div className="save-bar">
+        <ErrorNote error={error ?? unsaved} />
+        <button className="button" disabled={busy} onClick={() => run(async () => download(await pack(), `${draft.title}.zip`))}>
+          {t('editor.download')}
+        </button>
+        {config.user ? (
+          <button
+            className="button"
+            disabled={busy}
+            onClick={() =>
+              run(async () => {
+                const { id } = await api.saveSet(await pack(), draft.setId)
+                await storeDraft({ ...draft, setId: id })
+                navigate('/sets')
+              })
+            }
+          >
+            {draft.setId ? t('editor.saveChanges') : t('editor.save')}
+          </button>
+        ) : (
+          <Link to="/login">{t('editor.loginToSave')}</Link>
+        )}
+      </div>
+    </main>
+  )
+}
+
+function usePreview(blob?: Blob) {
+  const [url, setUrl] = useState<string>()
+  useEffect(() => {
+    if (!blob) return setUrl(undefined)
+    const u = URL.createObjectURL(blob)
+    setUrl(u)
+    return () => URL.revokeObjectURL(u)
+  }, [blob])
+  return url
+}
+
+function CardEditor(props: { n: number; card: DraftCard; change: (part: Partial<DraftCard>) => void; remove: () => void }) {
+  const { t, i18n } = useTranslation()
+  const { n, card, change, remove } = props
+  const preview = usePreview(card.image)
+  const fresh = useRef(!card.text && n > 1)
+  const { busy, error, run } = useTask()
+  const date = cardDate(card)
+  return (
+    <li className="edit-card">
+      <span className="n">{n}</span>
+      <div className="stack">
+        <textarea
+          aria-label={t('editor.event')}
+          placeholder={t('editor.event')}
+          value={card.text}
+          maxLength={300}
+          rows={2}
+          autoFocus={fresh.current}
+          onChange={(e) => change({ text: e.target.value })}
+        />
+        <div className="date-row">
+          <input
+            className="year"
+            aria-label={t('editor.year')}
+            placeholder={t('editor.year')}
+            inputMode="numeric"
+            value={card.year}
+            onChange={(e) => change({ year: e.target.value })}
+          />
+          <select aria-label={t('editor.era')} value={card.bc ? 'bc' : 'ad'} onChange={(e) => change({ bc: e.target.value === 'bc' })}>
+            <option value="ad">{t('editor.ad')}</option>
+            <option value="bc">{t('editor.bc')}</option>
+          </select>
+          <select
+            aria-label={t('editor.month')}
+            value={card.month}
+            onChange={(e) => change({ month: +e.target.value, day: +e.target.value ? card.day : '' })}
+          >
+            <option value={0}>{t('editor.noMonth')}</option>
+            {monthNames(i18n.language).map((m, i) => (
+              <option key={m} value={i + 1}>
+                {m}
+              </option>
+            ))}
+          </select>
+          <input
+            className="day"
+            aria-label={t('editor.day')}
+            placeholder={t('editor.day')}
+            inputMode="numeric"
+            disabled={!card.month}
+            value={card.day}
+            onChange={(e) => change({ day: e.target.value })}
+          />
+        </div>
+        <small className={date || !card.year ? 'muted' : 'bad-text'}>
+          {date ? formatDate(date, i18n.language) : card.year ? t('errors.bad_card_date') : t('editor.dateHint')}
+        </small>
+        <ErrorNote error={error} />
+      </div>
+      <div className="edit-side">
+        {preview && <img src={preview} alt="" />}
+        <label className="link file">
+          {busy ? t('loading') : card.image ? t('editor.changeImage') : t('editor.addImage')}
+          <input
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            onChange={(e) => {
+              const file = e.target.files?.[0]
+              e.target.value = ''
+              if (file) run(async () => change({ image: await shrinkImage(file) }))
+            }}
+          />
+        </label>
+        {card.image && (
+          <button className="link" onClick={() => change({ image: undefined })}>
+            {t('editor.removeImage')}
+          </button>
+        )}
+        <button className="link danger" onClick={remove}>
+          {t('editor.removeCard')}
+        </button>
+      </div>
+    </li>
+  )
+}

@@ -1,0 +1,95 @@
+import { useTranslation } from 'react-i18next'
+import { Link, Navigate, useNavigate } from 'react-router'
+import { api, type SetInfo } from '../api'
+import { calendar } from '../dates'
+import { download, loadDraft, readZip, storeDraft } from '../sets'
+import { ErrorNote, useApp, useData, useTask } from '../ui'
+
+export function MySets() {
+  const { t } = useTranslation()
+  const { config } = useApp()
+  if (!config.user) return <Navigate to="/login" replace />
+  return (
+    <main className="page">
+      <h1>{t('sets.title')}</h1>
+      <p className="muted">{t('sets.lead')}</p>
+      <SetList />
+      <Link className="button" to="/editor">
+        {t('sets.make')}
+      </Link>
+    </main>
+  )
+}
+
+function status(s: SetInfo): string[] {
+  const out = [s.public ? 'public' : 'private']
+  if (s.pending) out.push('pending')
+  if (s.rejected) out.push('rejected')
+  if (s.public && !s.publicCurrent && !s.pending) out.push('changed')
+  if (s.pending && !s.pendingCurrent) out.push('newer')
+  return out
+}
+
+function SetList() {
+  const { t, i18n } = useTranslation()
+  const navigate = useNavigate()
+  const { data, error, reload } = useData(api.mySets)
+  const task = useTask()
+
+  const edit = (s: SetInfo) =>
+    task.run(async () => {
+      const current = await loadDraft()
+      const other = current && current.setId !== s.id && (current.title || current.cards.some((c) => c.text))
+      if (other && !confirm(t('editor.replaceSure'))) return
+      await storeDraft({ ...(await readZip(await api.setZip(s.id))), setId: s.id })
+      navigate('/editor')
+    })
+
+  return (
+    <>
+      <ErrorNote error={error ?? task.error} />
+      {data?.length === 0 && <p className="note">{t('sets.empty')}</p>}
+      <ul className="list">
+        {data?.map((s) => (
+          <li key={s.id} className="set">
+            <div>
+              <strong>{s.title}</strong>
+              <span className="muted">{[t('cards', { count: s.cards }), s.language].filter(Boolean).join(' · ')}</span>
+              <span className="tags">
+                {status(s).map((x) => (
+                  <span key={x} className={`tag ${x}`}>
+                    {t(`sets.${x}`)}
+                  </span>
+                ))}
+              </span>
+              {s.rejectReason && <span>{t('sets.reason', { reason: s.rejectReason })}</span>}
+              {s.deletesAt && (
+                <span className="muted">{t(s.pending ? 'sets.deletesPending' : 'sets.deletes', { date: calendar(s.deletesAt, i18n.language) })}</span>
+              )}
+            </div>
+            <span className="actions">
+              <Link to={`/create?set=${s.id}`}>{t('sets.play')}</Link>
+              {!s.publicCurrent && !s.pendingCurrent && (
+                <button className="link" disabled={task.busy} onClick={() => task.run(() => api.publishSet(s.id).then(reload))}>
+                  {t('sets.publish')}
+                </button>
+              )}
+              <button className="link" disabled={task.busy} onClick={() => edit(s)}>
+                {t('sets.edit')}
+              </button>
+              <button className="link" onClick={() => task.run(async () => download(await api.setZip(s.id), `${s.title}.zip`))}>
+                {t('sets.download')}
+              </button>
+              <button
+                className="link danger"
+                onClick={() => confirm(t('sets.deleteSure', { title: s.title })) && task.run(() => api.deleteSet(s.id).then(reload))}
+              >
+                {t('sets.delete')}
+              </button>
+            </span>
+          </li>
+        ))}
+      </ul>
+    </>
+  )
+}

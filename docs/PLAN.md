@@ -13,13 +13,20 @@ Items marked **(proposed)** were not discussed yet. Please check them.
 | Role | Account | Can do |
 |---|---|---|
 | Player | No | Join a room with a name and room code |
-| Room creator | Yes, open registration | Create rooms, play public sets, upload a ZIP set for one room |
-| Set owner | Yes, granted by the administrator | All of the above, plus save sets on the server and make them public |
-| Administrator | Yes | Grant or revoke set owner, block users, reset passwords, remove sets |
+| Room creator | No | Create a room, then pick a public set or upload a ZIP set for that room |
+| Set owner | Yes, open registration | All of the above, plus save sets on the server and ask for them to be made public |
+| Administrator | Yes | Approve or reject sets, block users, reset passwords, remove sets |
 
+- Every registered user is a set owner. No grant from the administrator is needed.
 - Anyone, with or without an account, can use the card editor and download a set as a ZIP.
+- A room creator is recognised by a secret kept in their browser, which gives them control of that room. **(proposed)**
 - Accounts use a username and password, with no email. **(proposed)**
 - The first administrator is created with a command on the server. **(proposed)**
+
+**Room lifetime**
+- A room is fully deleted 3 hours after it is created, even if a game is still running. The set uploaded for it,
+  including its images, is deleted with it. Sets saved on the server are not affected.
+- The room shows when it will close. **(proposed)**
 
 ## 2. Game rules
 
@@ -72,8 +79,15 @@ my-set.zip
 ```
 
 **Use in a room**
-- A room creator uploads a ZIP. It is used for that room only and deleted when the room closes.
-- A set owner can also save it to the server, as private or public.
+- A room creator picks a public set or uploads a ZIP. An uploaded set is used for that room only and deleted with
+  the room, at the latest 3 hours after the room was created.
+- A set owner can also save a set to the server.
+
+**Publishing**
+- A saved set is private: only its owner can use it.
+- The owner can submit it for review. It becomes public only after the administrator approves it.
+- The administrator can reject it, with a reason, or remove a public set. **(proposed)**
+- Changes to a public set need a new approval. The approved version stays public until then. **(proposed)**
 
 **Limits** (configurable, defaults **proposed**): ZIP 50 MB, unpacked 100 MB, 500 cards, 2 MB per image,
 JPEG, PNG or WebP only.
@@ -96,7 +110,7 @@ Browser (React) ── HTTPS: accounts, sets, uploads ──┐
 | Delivery | One Docker image (amd64 and arm64) with the frontend embedded in the Go binary |
 | HTTPS | A reverse proxy such as Caddy |
 
-**Stored in the database:** users, login sessions, saved sets, cards.
+**Stored in the database:** users, login sessions, saved sets and their review status, cards.
 
 **Kept in memory:** rooms and running games. A server restart ends current games, which is acceptable for
 the first version. **(proposed)**
@@ -121,21 +135,23 @@ docs/
 - ZIP files are untrusted: reject paths outside the set, enforce the size limits while unpacking, check
   the real file type, and re-encode images, which also removes photo metadata such as location.
 - Passwords are hashed with argon2id. Cookies are `HttpOnly`, `Secure` and `SameSite`.
-- Registration is open, so limit the rate of registrations, logins, room-code attempts and uploads, and cap
-  rooms per user and in total.
-- Idle rooms and their uploaded files are deleted automatically.
+- Rooms and uploads need no account, so limit the rate of room creation, uploads, registrations, logins and
+  room-code attempts by IP address, cap rooms per address and in total, and cap the disk space for uploads.
+  **(proposed)**
+- Expired rooms and their uploaded files are deleted automatically. Files left over after a server restart
+  are deleted at startup.
 
 ## 7. Screens
 
-1. Home: join by code, log in, open the editor.
+1. Home: create a room, join by code, log in, open the editor.
 2. Register and log in.
 3. Create room: choose or upload a set, set player and card limits.
 4. Lobby: room code, link, player list, start.
 5. Game: shared timeline, own hand, whose turn it is, card counts, reveal of the last move.
 6. Result: winners, play again.
 7. Card editor.
-8. My sets (set owners).
-9. Administration: users and sets.
+8. My sets (set owners), with review status.
+9. Administration: users, sets and the review queue.
 
 Every screen works on phones and computers. On a phone the timeline scrolls, and cards are placed by
 tapping a card and then a slot, with no dragging required. The visual design will be reworked later, so
@@ -151,15 +167,38 @@ Each one ends with something that can be tried.
 | 2 | Game rules and date comparison | Unit tests cover mixed precision, BC, wrong placement, shared win, empty deck |
 | 3 | ZIP format, validation, editor | A set can be made, downloaded and reopened; bad ZIPs are rejected |
 | 4 | Rooms and play, using an uploaded ZIP | Several devices finish a game, including a reconnect |
-| 5 | Accounts and roles | Registration works, and creating a room requires login |
-| 6 | Saved and public sets, administration | A set owner publishes a set and another user plays it |
+| 5 | Accounts and roles | Registration and login work, and a room can be created without an account |
+| 6 | Saved and public sets, administration | A set owner submits a set, the administrator approves it and someone else plays it |
 | 7 | English and Russian, phone layout, polish | All screens work in both languages on a phone |
-| 8 | Release: HTTPS setup, limits, README, license, sample set | Someone else can host it by following the README |
+| 8 | Release: HTTPS setup, room expiry and limits, README, license, sample set | Someone else can host it by following the README |
 
-Between milestones 4 and 5, room creation is open to anyone, so the server should not be public before
-milestone 5.
+Room creation and uploads are open to anyone, so the server should not be public before the limits and room
+expiry of milestone 8 are in place.
 
 ## 9. Not in the first version
 
 Timers, challenges, a separate TV table screen, CSV import, email and password recovery, game history and
 statistics.
+
+## 10. Principles shared with SIGame
+
+Based on the [SIGame web client](https://github.com/VladimirKhil/SIOnline) documentation and source, read on
+2026-12-23. The game server is not part of that repository.
+
+| SIGame | Erastack |
+|---|---|
+| Enter with a display name; no account needed to play | Same |
+| Anyone can create a room | Same |
+| Content is a package file (`.siq`, a ZIP), uploaded for a game or picked from an online library | Same: ZIP set or public set |
+| Separate package editor | Card editor |
+| Roles in a room: showman (human or bot), players, viewers; the creator is the host | Host and players; the server judges moves, so there is no showman |
+| Lobby listing games, with search and optional password | **(proposed)** Public or private room, optional password |
+| Join from the lobby or by PIN | Room code and link |
+| Players press Ready, the host starts | **(proposed)** Same |
+| Host adds seats, kicks, bans and pauses | **(proposed)** Kick and pause |
+| Viewers can watch and chat | **(proposed)** Viewers, useful as a TV screen |
+| In-game chat and game log | **(proposed)** Same |
+| Automatic reconnect | Same |
+| Single play against bots | Not in the first version **(proposed)** |
+| Time limits and appeals | Left out, as already decided |
+| Desktop and Steam builds | Web only |

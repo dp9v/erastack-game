@@ -90,14 +90,15 @@ my-set.zip
 - To publish a set, its owner clicks **Publish**. It is sent for review and becomes public only after the
   administrator approves it.
 - The administrator can reject it, with a reason, or remove a public set. **(proposed)**
-- Changes to a public set need a new approval. The approved version stays public until then. **(proposed)**
+- Editing a public set only means the new version needs approval. The old version keeps working normally until
+  then.
 
 **Private set lifetime**
 - A private set is deleted, with its images, 6 months after it was created.
-- Approved public sets do not expire. **(proposed)**
-- A set waiting for review is not deleted until the administrator has decided. **(proposed)**
-- Editing a set does not restart the 6 months. **(proposed)**
-- The owner sees the deletion date and can download the set as a ZIP before it. **(proposed)**
+- Approved public sets do not expire.
+- A set waiting for review is not deleted until the administrator has decided.
+- Editing a set does not restart the 6 months.
+- The owner sees the deletion date and can download the set as a ZIP before it.
 
 **Limits** (configurable, defaults **proposed**): ZIP 50 MB, unpacked 100 MB, 500 cards, 2 MB per image,
 JPEG, PNG or WebP only.

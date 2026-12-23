@@ -179,6 +179,24 @@ docs/
 | Restart ends games | Announce updates, or restart when no rooms are active |
 | Secrets | Kept in `.env`, never in the repository or the image |
 
+### CI/CD and tests
+
+**Required**
+- The application is covered by a CI/CD pipeline.
+- The backend has base unit tests.
+- End-to-end tests run against the full setup.
+
+**Details (proposed)**
+- CI runs in GitHub Actions on every pull request and on `master`; a failing step blocks the merge.
+- Steps: Go lint and unit tests, frontend type check and build, Docker image build, end-to-end tests.
+- Unit tests start with game rules, date comparison, ZIP validation, roles and room expiry.
+- End-to-end tests use Playwright. They start the whole Compose setup, including Caddy over HTTP, with an
+  empty database, and drive real browsers in desktop and phone sizes.
+- End-to-end scenarios: two players finish a game from an uploaded ZIP, including a reconnect; a user
+  registers and submits a set, and the administrator approves it; an expired room is deleted (with a short
+  lifetime set for the test).
+- CD: a version tag publishes the amd64 and arm64 images. Updating the VDS stays a manual command.
+
 ## 8. Future monetization
 
 **Required:** it must be possible to add some kind of monetization later. None is built in the first version.
@@ -213,11 +231,11 @@ game logic stays separate from the look.
 
 ## 10. Milestones
 
-Each one ends with something that can be tried.
+Each one ends with something that can be tried. Each one also adds its unit and end-to-end tests.
 
 | # | Milestone | Done when |
 |---|---|---|
-| 1 | Project skeleton: Go server, React app, Docker image, tests in CI | `docker compose up -d` serves a page |
+| 1 | Project skeleton: Go server, React app, Docker image, CI with unit and end-to-end tests | `docker compose up -d` serves a page, and CI tests it |
 | 2 | Game rules and date comparison | Unit tests cover mixed precision, BC, wrong placement, shared win, empty deck |
 | 3 | ZIP format, validation, editor | A set can be made, downloaded and reopened; bad ZIPs are rejected |
 | 4 | Rooms and play, using an uploaded ZIP | Several devices finish a game, including a reconnect |

@@ -1,5 +1,9 @@
 # Erastack
 
+[![CI](https://github.com/dp9v/erastack-game/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/dp9v/erastack-game/actions/workflows/ci.yml)
+![Go coverage](https://raw.githubusercontent.com/dp9v/erastack-game/badges/go.svg)
+![Frontend logic coverage](https://raw.githubusercontent.com/dp9v/erastack-game/badges/web.svg)
+
 A web game about putting events in order. Players take turns placing cards on a shared timeline; whoever empties their
 hand first wins. Bring your own card sets, play from any phone or computer, no account needed.
 
@@ -100,10 +104,14 @@ ADMIN_PASSWORD=development go run ./cmd/server    # API on :8080, data in ./data
 cd web && npm install && npm run dev              # frontend on :5173
 
 go test ./...
+(cd web && npm run coverage)                      # frontend unit tests
 ./e2e/stack.sh up                                 # the complete setup, twice, with empty databases
 cd e2e && npm install && npx playwright install chromium && npm test
 ./e2e/stack.sh down
 ```
+
+Pull requests fail if Go coverage is below 75%, or if `dates.ts` and `sets.ts`, the unit-tested frontend files, are
+below 80%. The coverage badges show the latest `master`; the frontend one counts only those two files.
 
 A tag such as `v1.0.0` makes GitHub Actions publish images for amd64 and arm64.
 

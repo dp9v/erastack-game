@@ -1,0 +1,43 @@
+name: Coverage badges
+
+# Separate from CI, so that pull requests never run with write access.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [master]
+
+permissions:
+  actions: read
+  contents: write
+
+concurrency:
+  group: coverage-badges
+
+jobs:
+  publish:
+    # A fork can also name its branch "master"; only pushes to this repository count.
+    if: github.event.workflow_run.event == 'push' && github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: coverage-*
+          merge-multiple: true
+          path: ${{ runner.temp }}/coverage
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+      # The badges branch holds only the two images, always as a single commit.
+      - name: Publish to the badges branch
+        run: |
+          in="$RUNNER_TEMP/coverage"
+          .github/scripts/badge.sh 'Go coverage' "$(cat "$in/go.txt")" > "$in/go.svg"
+          .github/scripts/badge.sh 'frontend logic coverage' "$(cat "$in/web.txt")" > "$in/web.svg"
+          git switch --orphan badges
+          cp "$in/go.svg" "$in/web.svg" .
+          git add go.svg web.svg
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit -m 'Update coverage badges'
+          git push --force origin badges

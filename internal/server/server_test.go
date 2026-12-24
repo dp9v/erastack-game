@@ -332,11 +332,11 @@ func TestSocialLogin(t *testing.T) {
 		}
 		return u
 	}
-	state := follow("/api/auth/github/start").Query().Get("state")
+	follow("/api/auth/github/start")
 	if u := follow("/api/auth/github/callback?code=c&state=forged"); u.Path != "/login" {
 		t.Errorf("forged state accepted: %s", u)
 	}
-	state = follow("/api/auth/github/start").Query().Get("state")
+	state := follow("/api/auth/github/start").Query().Get("state")
 	if u := follow("/api/auth/github/callback?code=c&state=" + state); u.Path != "/" {
 		t.Errorf("got %s", u)
 	}

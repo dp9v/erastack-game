@@ -1,6 +1,10 @@
 /data/
 .env
 node_modules/
+/coverage.out
+/go.txt
+/web.txt
+/web/coverage/
 /web/dist/*
 !/web/dist/.gitkeep
 /e2e/test-results/

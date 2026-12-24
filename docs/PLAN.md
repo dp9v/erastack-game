@@ -210,7 +210,10 @@ docs/
 **Details**
 - CI runs in GitHub Actions on every pull request and on `master`; a failing step blocks the merge
   (this needs a branch protection rule on GitHub).
-- Steps: Go lint and unit tests, frontend type check and build, Docker image build, end-to-end tests.
+- Steps: Go lint, static analysis and unit tests, frontend type check, build and unit tests, dependency vulnerability
+  checks, Docker image build, end-to-end tests.
+- Coverage is enforced: at least 75% for Go, and 80% for the unit-tested frontend files (`dates.ts`, `sets.ts`).
+  The README shows the current values for `master`.
 - Unit tests start with game rules, date comparison, ZIP validation, roles, room expiry and private set expiry.
 - End-to-end tests use Playwright. They start the whole Compose setup, including Caddy over HTTP, with an
   empty database, and drive real browsers in desktop and phone sizes.

@@ -25,7 +25,41 @@ jobs:
         run: |
           test -z "$(gofmt -l cmd internal web/embed.go | tee /dev/stderr)"
           go vet ./...
-      - run: go test -race ./...
+      - name: Unit tests with coverage
+        run: go test -race -covermode=atomic -coverpkg=./cmd/...,./internal/... -coverprofile=coverage.out ./...
+      - name: Coverage limit
+        run: .github/scripts/go-coverage.sh coverage.out 75
+      - uses: actions/upload-artifact@v7
+        with:
+          name: coverage-go
+          path: go.txt
+          retention-days: 7
+
+  go-analysis:
+    name: Go static analysis and vulnerabilities
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with: { go-version-file: go.mod }
+      - run: go run honnef.co/go/tools/cmd/staticcheck@v0.8.2 ./...
+      - if: always()
+        run: go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
+
+  npm-audit:
+    name: npm vulnerabilities
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24 }
+      - run: npm audit --audit-level=high
+        working-directory: web
+      - if: always()
+        run: npm audit --audit-level=high
+        working-directory: e2e
 
   frontend:
     runs-on: ubuntu-latest
@@ -39,6 +73,16 @@ jobs:
       - name: Type check and build
         run: npm run build
         working-directory: web
+      - name: Unit tests with coverage
+        run: npm run coverage
+        working-directory: web
+      - name: Coverage summary
+        run: .github/scripts/web-coverage.sh web/coverage/coverage-summary.json
+      - uses: actions/upload-artifact@v7
+        with:
+          name: coverage-web
+          path: web.txt
+          retention-days: 7
 
   e2e:
     name: Image and end-to-end tests

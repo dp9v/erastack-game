@@ -44,7 +44,8 @@ test('the host pauses, skips and removes players', async ({ page: ann, browser, 
   await ann.getByRole('button', { name: 'Pause' }).click()
   await expect(bob.getByText('The game is paused')).toBeVisible()
   await ann.getByRole('button', { name: 'Resume' }).click()
-  await expect(bob.getByText('The game is paused')).toBeHidden()
+  // Both pages must be up to date before looking at whose turn it is.
+  for (const p of [ann, bob]) await expect(p.getByText('The game is paused')).toBeHidden()
 
   if (await ann.getByText('Your turn.').isVisible()) await playTurn([ann, bob])
   await bob.goto('about:blank')

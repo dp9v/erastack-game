@@ -1,0 +1,45 @@
+# Development setup, see docs/DEVELOPMENT.md. Not for a public server: the
+# administrator password is fixed.
+name: erastack-dev
+
+services:
+  server:
+    image: golang:1.27-alpine
+    working_dir: /src
+    command: sh -c "go build -o /tmp/erastack ./cmd/server && exec /tmp/erastack"
+    environment:
+      GOFLAGS: -buildvcs=false
+      ADMIN_PASSWORD: development
+      DATA_DIR: /data
+      PUBLIC_URL: http://localhost:${DEV_PORT:-5173}
+      RATE_LIMIT_SCALE: "50"
+    volumes:
+      - .:/src:ro
+      - data:/data
+      - go_modules:/go/pkg/mod
+      - go_build:/root/.cache/go-build
+    healthcheck:
+      test: [CMD, /tmp/erastack, healthcheck]
+      interval: 30s
+      # The first start downloads modules and compiles everything.
+      start_period: 10m
+      start_interval: 1s
+
+  web:
+    build: { context: ., target: web-source }
+    command: npx vite --host 0.0.0.0
+    depends_on:
+      server: { condition: service_healthy }
+    environment:
+      API_URL: http://server:8080
+    ports: ["${DEV_BIND:-127.0.0.1}:${DEV_PORT:-5173}:5173"]
+    volumes:
+      - ./web/src:/web/src:ro
+      - ./web/public:/web/public:ro
+      - ./web/index.html:/web/index.html:ro
+      - ./web/vite.config.ts:/web/vite.config.ts:ro
+
+volumes:
+  data:
+  go_modules:
+  go_build:

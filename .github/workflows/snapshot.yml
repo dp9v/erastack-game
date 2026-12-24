@@ -1,0 +1,42 @@
+name: Snapshot
+
+# Publishes master as an image after its tests pass, see docs/RELEASE.md.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [master]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: snapshot
+
+jobs:
+  image:
+    name: Publish the snapshot image
+    # A fork can also name its branch "master"; only pushes to this repository count.
+    if: github.event.workflow_run.event == 'push' && github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      # The tested commit; master may have moved on since.
+      - uses: actions/checkout@v7
+        with: { ref: '${{ github.event.workflow_run.head_sha }}' }
+      - id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          releases=$(gh release list --exclude-drafts --exclude-pre-releases --limit 1000 --json tagName --jq '.[].tagName')
+          version=$(echo "$releases" | .github/scripts/snapshot-version.sh)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "Image: \`ghcr.io/$GITHUB_REPOSITORY:$version\`" >> "$GITHUB_STEP_SUMMARY"
+      - uses: ./.github/actions/publish-image
+        with:
+          tags: type=raw,value=${{ steps.version.outputs.version }}
+          revision: ${{ github.event.workflow_run.head_sha }}
+          token: ${{ github.token }}

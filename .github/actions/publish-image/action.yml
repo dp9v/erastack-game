@@ -1,0 +1,39 @@
+name: Publish the image
+description: Builds the checked-out source for amd64 and arm64 and pushes it to ghcr.io
+
+inputs:
+  tags:
+    description: Tag rules for docker/metadata-action
+    required: true
+  revision:
+    description: The commit that is checked out
+    default: ${{ github.sha }}
+  token:
+    description: A token that can write packages
+    required: true
+
+runs:
+  using: composite
+  steps:
+    # Go cross-compiles, so no emulated build is needed. The final stage only
+    # runs two small commands on the target platform.
+    - uses: docker/setup-qemu-action@v4
+    - uses: docker/setup-buildx-action@v4
+    - uses: docker/login-action@v4
+      with:
+        registry: ghcr.io
+        username: ${{ github.actor }}
+        password: ${{ inputs.token }}
+    - id: meta
+      uses: docker/metadata-action@v6
+      with:
+        images: ghcr.io/${{ github.repository }}
+        tags: ${{ inputs.tags }}
+        labels: org.opencontainers.image.revision=${{ inputs.revision }}
+    - uses: docker/build-push-action@v7
+      with:
+        context: .
+        platforms: linux/amd64,linux/arm64
+        push: true
+        tags: ${{ steps.meta.outputs.tags }}
+        labels: ${{ steps.meta.outputs.labels }}

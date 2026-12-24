@@ -14,10 +14,9 @@ hand first wins. Bring your own card sets, play from any phone or computer, no a
 
 The design is described in [docs/PLAN.md](docs/PLAN.md). Two sets to try are in [samples/](samples).
 
-## Host it on a VDS
+## Host it
 
-You need a server with [Docker](https://docs.docker.com/engine/install/), and a domain whose DNS record points to it.
-Ports 80 and 443 must be open.
+On a server with [Docker](https://docs.docker.com/engine/install/), and a domain that points to it:
 
 ```bash
 git clone https://github.com/dp9v/erastack-game.git
@@ -27,50 +26,7 @@ nano .env                  # set DOMAIN and ADMIN_PASSWORD
 docker compose up -d
 ```
 
-Open `https://<your domain>` and log in as `admin`. Caddy gets the HTTPS certificate by itself. To offer a first set,
-upload a ZIP from `samples/` in the card editor, save it, publish it, and approve it under Administration.
-
-If no published image is available for your version, Docker builds one from the source.
-
-**Without a domain**, set `DOMAIN=:80` to try it over plain HTTP. Passwords are not protected in that mode.
-
-### Social logins
-
-GitHub, Google, Yandex, Microsoft and Facebook are supported. Register an app with the provider, give it the callback
-address `https://<your domain>/api/auth/<provider>/callback` (for example `.../api/auth/github/callback`), put both keys
-in `.env` and run `docker compose up -d` again. Only the account ID and name are used; no email address is requested.
-
-### Update
-
-Take a backup first. Set the new `VERSION` in `.env`, then:
-
-```bash
-git pull
-docker compose pull && docker compose up -d
-```
-
-A restart ends the games in progress. Accounts and saved sets are kept.
-
-### Backup and restore
-
-The backup holds the database and all pictures, and can be taken while the server runs. Copy it off the server.
-
-```bash
-docker compose exec -T server /erastack backup > "erastack-$(date +%F).tar.gz"
-```
-
-Restoring **replaces all current data**:
-
-```bash
-docker compose down
-docker run --rm -i -u 0 -v erastack_data:/data alpine sh -c \
-  'rm -rf /data/* && tar xzf - -C /data && chown -R 1000:1000 /data' < erastack-2026-01-31.tar.gz
-docker compose up -d
-```
-
-### Settings
-
-Every setting, with its default, is listed in [.env.example](.env.example).
+[docs/DEPLOY.md](docs/DEPLOY.md) covers this in full, with social logins, updates, backups and troubleshooting.
 
 ## Card set format
 
@@ -97,23 +53,17 @@ my-set.zip
 
 ## Development
 
-Needs Go 1.27 and Node 24.
+Only Docker is needed.
 
 ```bash
-ADMIN_PASSWORD=development go run ./cmd/server    # API on :8080, data in ./data
-cd web && npm install && npm run dev              # frontend on :5173
-
-go test ./...
-(cd web && npm run coverage)                      # frontend unit tests
-./e2e/stack.sh up                                 # the complete setup, twice, with empty databases
-cd e2e && npm install && npx playwright install chromium && npm test
-./e2e/stack.sh down
+docker compose -f docker-compose.dev.yml up --build    # http://localhost:5173, admin / development
+scripts/test.sh                                        # all tests
 ```
 
-Pull requests fail if Go coverage is below 75%, or if `dates.ts` and `sets.ts`, the unit-tested frontend files, are
-below 80%. The coverage badges show the latest `master`; the frontend one counts only those two files.
+- [Run and test locally](docs/DEVELOPMENT.md)
+- [Make a release](docs/RELEASE.md): push a tag such as `v1.0.0`
 
-A tag such as `v1.0.0` makes GitHub Actions publish images for amd64 and arm64.
+The coverage badges show the latest `master`. The frontend one counts only `dates.ts` and `sets.ts`, the unit-tested files.
 
 ## License
 

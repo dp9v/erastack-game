@@ -220,7 +220,8 @@ docs/
 - End-to-end scenarios: two players finish a game from an uploaded ZIP, including a reconnect; a user
   registers and publishes a set, and the administrator approves it; an expired room is deleted (with a short
   lifetime set for the test); an expired private set is deleted.
-- CD: a version tag publishes the amd64 and arm64 images. Updating the VDS stays a manual command.
+- CD: a version tag on `master` runs all tests, publishes the amd64 and arm64 images and creates a GitHub release.
+  Every merge into `master` publishes a snapshot image, such as `1.0.1-SNAPSHOT`, after its tests pass. Updating the VDS stays a manual command.
 
 ## 8. Future monetization
 

@@ -1,0 +1,221 @@
+import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { Navigate } from 'react-router'
+import { api, type SetInfo } from '../api'
+import { calendar, clock } from '../dates'
+import { cardDate, download, readZip, type Draft, type DraftCard } from '../sets'
+import { ErrorNote, EventCard, Field, useApp, useData, useTask } from '../ui'
+
+const tabs = { review: Review, sets: Sets, users: Users, rooms: Rooms }
+type Tab = keyof typeof tabs
+
+export function Admin() {
+  const { t } = useTranslation()
+  const { config } = useApp()
+  const [tab, setTab] = useState<Tab>('review')
+  if (!config.user?.admin) return <Navigate to="/" replace />
+  const View = tabs[tab]
+  return (
+    <main className="page">
+      <h1>{t('admin.title')}</h1>
+      <div className="tabs">
+        {(Object.keys(tabs) as Tab[]).map((x) => (
+          <button key={x} aria-pressed={x === tab} onClick={() => setTab(x)}>
+            {t(`admin.${x}`)}
+          </button>
+        ))}
+      </div>
+      <View />
+    </main>
+  )
+}
+
+function Review() {
+  const { t } = useTranslation()
+  const { data, error, reload } = useData(api.admin.review, 15_000)
+  return (
+    <>
+      <ErrorNote error={error} />
+      {data?.length === 0 && <p className="muted">{t('admin.noReview')}</p>}
+      <ul className="list">
+        {data?.map((s) => (
+          <ReviewItem key={s.versionId} set={s} done={reload} />
+        ))}
+      </ul>
+    </>
+  )
+}
+
+function ReviewItem({ set, done }: { set: SetInfo; done: () => Promise<void> }) {
+  const { t } = useTranslation()
+  const [cards, setCards] = useState<Draft>()
+  const [reason, setReason] = useState<string>()
+  const { busy, error, run } = useTask()
+  return (
+    <li className="set review">
+      <div>
+        <strong>{set.title}</strong>
+        <span className="muted">
+          {[t('by', { name: set.owner }), t('cards', { count: set.cards }), set.language, set.public && t('admin.update')].filter(Boolean).join(' · ')}
+        </span>
+        {set.description && <span>{set.description}</span>}
+      </div>
+      <span className="actions">
+        <button className="link" disabled={busy} onClick={() => run(async () => setCards(cards ? undefined : await readZip(await api.setZip(set.id, true))))}>
+          {cards ? t('admin.hideCards') : t('admin.showCards')}
+        </button>
+        <button className="button" disabled={busy} onClick={() => run(() => api.admin.approve(set.id, set.versionId).finally(done))}>
+          {t('admin.approve')}
+        </button>
+        <button className="button quiet" onClick={() => setReason(reason === undefined ? '' : undefined)}>
+          {t('admin.reject')}
+        </button>
+      </span>
+      <ErrorNote error={error} />
+      {reason !== undefined && (
+        <form
+          className="stack wide"
+          onSubmit={(e) => {
+            e.preventDefault()
+            run(() => api.admin.reject(set.id, set.versionId, reason).finally(done))
+          }}
+        >
+          <Field label={t('admin.reason')}>
+            <input value={reason} maxLength={500} autoFocus onChange={(e) => setReason(e.target.value)} />
+          </Field>
+          <button className="button" disabled={busy}>
+            {t('admin.sendReject')}
+          </button>
+        </form>
+      )}
+      {cards && (
+        <div className="preview wide">
+          {cards.cards.map((c) => (
+            <PreviewCard key={c.key} card={c} />
+          ))}
+        </div>
+      )}
+    </li>
+  )
+}
+
+function PreviewCard({ card }: { card: DraftCard }) {
+  const [url] = useState(() => card.image && URL.createObjectURL(card.image))
+  return <EventCard text={card.text} image={url} date={cardDate(card) ?? undefined} />
+}
+
+function Sets() {
+  const { t } = useTranslation()
+  const { data, error, reload } = useData(api.admin.sets)
+  const task = useTask()
+  return (
+    <>
+      <ErrorNote error={error ?? task.error} />
+      <ul className="list">
+        {data?.map((s) => (
+          <li key={s.id}>
+            <div>
+              <strong>{s.title}</strong>
+              <span className="muted">
+                {[t('by', { name: s.owner }), t('cards', { count: s.cards }), t(s.public ? 'sets.public' : 'sets.private')].join(' · ')}
+              </span>
+            </div>
+            <span className="actions">
+              <button className="link" onClick={() => task.run(async () => download(await api.setZip(s.id), `${s.title}.zip`))}>
+                {t('sets.download')}
+              </button>
+              <button
+                className="link danger"
+                onClick={() => confirm(t('sets.deleteSure', { title: s.title })) && task.run(() => api.deleteSet(s.id).then(reload))}
+              >
+                {t('sets.delete')}
+              </button>
+            </span>
+          </li>
+        ))}
+      </ul>
+    </>
+  )
+}
+
+function Users() {
+  const { t, i18n } = useTranslation()
+  const { config } = useApp()
+  const { data, error, reload } = useData(api.admin.users)
+  const [reset, setReset] = useState<{ id: string; password: string }>()
+  const task = useTask()
+  return (
+    <>
+      <ErrorNote error={error ?? task.error} />
+      <ul className="list">
+        {data?.map((u) => (
+          <li key={u.id}>
+            <div>
+              <strong>{u.username}</strong>
+              <span className="muted">
+                {[u.admin && t('admin.isAdmin'), u.blocked && t('admin.blocked'), t('admin.since', { date: calendar(u.createdAt, i18n.language) })]
+                  .filter(Boolean)
+                  .join(' · ')}
+              </span>
+              {reset?.id === u.id && (
+                <span className="note">
+                  {t('admin.newPassword')} <code>{reset.password}</code>
+                </span>
+              )}
+            </div>
+            {u.id !== config.user?.id && (
+              <span className="actions">
+                <button
+                  className="link"
+                  onClick={() =>
+                    confirm(t('admin.resetSure', { name: u.username })) &&
+                    task.run(async () => setReset({ id: u.id, ...(await api.admin.resetPassword(u.id)) }))
+                  }
+                >
+                  {t('admin.reset')}
+                </button>
+                <button className="link danger" onClick={() => task.run(() => api.admin.block(u.id, !u.blocked).then(reload))}>
+                  {u.blocked ? t('admin.unblock') : t('admin.block')}
+                </button>
+              </span>
+            )}
+          </li>
+        ))}
+      </ul>
+    </>
+  )
+}
+
+function Rooms() {
+  const { t } = useTranslation()
+  const { data, error, reload } = useData(api.admin.rooms, 10_000)
+  const task = useTask()
+  return (
+    <>
+      <ErrorNote error={error ?? task.error} />
+      {data?.length === 0 && <p className="muted">{t('admin.noRooms')}</p>}
+      <ul className="list">
+        {data?.map((r) => (
+          <li key={r.code}>
+            <div>
+              <strong>
+                {r.code} {r.title}
+              </strong>
+              <span className="muted">
+                {[
+                  t('home.seats', { n: r.players, max: r.maxPlayers }),
+                  t(`phase.${r.phase}`),
+                  t(r.public ? 'create.public' : 'create.private'),
+                  t('room.closes', { time: clock(r.closesAt) }),
+                ].join(' · ')}
+              </span>
+            </div>
+            <button className="button quiet" disabled={task.busy} onClick={() => task.run(() => api.admin.extend(r.code).then(reload))}>
+              {t('admin.extend')}
+            </button>
+          </li>
+        ))}
+      </ul>
+    </>
+  )
+}

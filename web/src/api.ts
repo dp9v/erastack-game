@@ -1,0 +1,166 @@
+export interface EventDate {
+  year: number
+  month?: number
+  day?: number
+}
+
+export interface User {
+  id: string
+  username: string
+  admin: boolean
+  blocked: boolean
+  createdAt: string
+}
+
+export interface Config {
+  user: User | null
+  providers: string[]
+  limits: { zipBytes: number; imageBytes: number; cards: number; players: number; cardsPerHand: number }
+}
+
+export interface SetInfo {
+  id: string
+  owner: string
+  title: string
+  description: string
+  language: string
+  cards: number
+  createdAt: string
+  public: boolean
+  pending: boolean
+  publicCurrent: boolean
+  pendingCurrent: boolean
+  rejected: boolean
+  rejectReason?: string
+  deletesAt?: string
+  versionId: string
+}
+
+export interface RoomSummary {
+  code: string
+  title: string
+  language: string
+  public: boolean
+  phase: 'lobby' | 'playing' | 'finished'
+  players: number
+  maxPlayers: number
+  cardsPerPlayer: number
+  closesAt: string
+}
+
+export interface HandCard {
+  id: string
+  text: string
+  image?: string
+}
+
+export interface OpenCard extends HandCard {
+  date: EventDate
+}
+
+export interface PlayerState {
+  id: string
+  name: string
+  host: boolean
+  ready: boolean
+  connected: boolean
+  cards: number
+}
+
+export interface Move {
+  player: string
+  card: OpenCard
+  correct: boolean
+  index: number
+}
+
+export interface RoomState extends RoomSummary {
+  you: string
+  isHost: boolean
+  playerList: PlayerState[]
+  viewers: number
+  hand: HandCard[]
+  timeline: OpenCard[]
+  moves: Move[]
+  turn: string
+  deck: number
+  paused: boolean
+  winners: string[]
+}
+
+export interface RoomOptions {
+  public: boolean
+  maxPlayers: number
+  cardsPerPlayer: number
+  name: string
+}
+
+/** An error code from the server, translated under `errors` in the locales. */
+export class ApiError extends Error {
+  constructor(
+    readonly code: string,
+    readonly card = 0,
+  ) {
+    super(code)
+  }
+}
+
+async function request(method: string, path: string, body?: unknown): Promise<Response> {
+  let res: Response
+  try {
+    res = await fetch('/api' + path, {
+      method,
+      body: body instanceof Blob ? body : body === undefined ? undefined : JSON.stringify(body),
+    })
+  } catch {
+    throw new ApiError('offline')
+  }
+  if (res.ok) return res
+  const err = (await res.json().catch(() => ({}))) as { error?: string; card?: number }
+  throw new ApiError(err.error ?? 'server_error', err.card)
+}
+
+const get = async <T>(path: string) => (await request('GET', path)).json() as Promise<T>
+const post = async <T = unknown>(path: string, body?: unknown) =>
+  (await request('POST', path, body)).json() as Promise<T>
+
+export const api = {
+  config: () => get<Config>('/config'),
+  register: (username: string, password: string) => post('/auth/register', { username, password }),
+  login: (username: string, password: string) => post('/auth/login', { username, password }),
+  logout: () => post('/auth/logout'),
+
+  publicSets: () => get<SetInfo[]>('/sets'),
+  mySets: () => get<SetInfo[]>('/my/sets'),
+  saveSet: async (zip: Blob, id?: string) =>
+    (await request(id ? 'PUT' : 'POST', id ? `/sets/${id}` : '/sets', zip)).json() as Promise<{ id: string }>,
+  publishSet: (id: string) => post(`/sets/${id}/publish`),
+  deleteSet: (id: string) => request('DELETE', `/sets/${id}`),
+  setZip: async (id: string, review = false) =>
+    (await request('GET', `/sets/${id}/zip${review ? '?version=review' : ''}`)).blob(),
+
+  rooms: () => get<RoomSummary[]>('/rooms'),
+  room: (code: string) => get<RoomSummary>(`/rooms/${encodeURIComponent(code)}`),
+  createRoom: (options: RoomOptions, source: { set: string } | { zip: Blob }) => {
+    const q = new URLSearchParams({ options: JSON.stringify(options) })
+    if ('set' in source) q.set('set', source.set)
+    return post<{ code: string; hostToken: string; playerToken?: string }>(
+      `/rooms?${q}`,
+      'zip' in source ? source.zip : undefined,
+    )
+  },
+  join: (code: string, name: string) => post<{ playerToken: string }>(`/rooms/${code}/join`, { name }),
+
+  admin: {
+    users: () => get<User[]>('/admin/users'),
+    block: (id: string, blocked: boolean) => post(`/admin/users/${id}/block`, { blocked }),
+    resetPassword: (id: string) => post<{ password: string }>(`/admin/users/${id}/password`),
+    sets: () => get<SetInfo[]>('/admin/sets'),
+    review: () => get<SetInfo[]>('/admin/review'),
+    approve: (id: string, versionId: string) => post(`/admin/sets/${id}/approve`, { versionId }),
+    reject: (id: string, versionId: string, reason: string) =>
+      post(`/admin/sets/${id}/reject`, { versionId, reason }),
+    rooms: () => get<RoomSummary[]>('/admin/rooms'),
+    extend: (code: string) => post(`/admin/rooms/${code}/extend`),
+  },
+}

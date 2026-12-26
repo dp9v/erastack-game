@@ -116,7 +116,7 @@ JPEG, PNG or WebP only.
 ## 5. Architecture
 
 ```
-Browser (React) ── HTTPS: accounts, sets, uploads ──┐
+Browser (React) ── HTTP: accounts, sets, uploads ──┐
                 └─ WebSocket: rooms, game ──────────┤  Go server ── SQLite
                                                     │            └─ image files
 ```
@@ -131,8 +131,7 @@ Browser (React) ── HTTPS: accounts, sets, uploads ──┐
 | Translations | `react-i18next`, English and Russian |
 | Delivery | One Docker image (amd64 and arm64) with the frontend embedded in the Go binary |
 | Deployment | Docker and Docker Compose, with written instructions; one command where possible |
-| Main hosting target | A VDS |
-| HTTPS | Caddy as a reverse proxy in the Compose file |
+| Main hosting target | Self-hosting in Docker, on any machine |
 
 **Stored in the database:** users, login sessions, saved sets and their review status, cards.
 
@@ -162,39 +161,36 @@ docs/
 - Image addresses are random, so file names cannot give away dates.
 - ZIP files are untrusted: reject paths outside the set, enforce the size limits while unpacking, check
   the real file type, and re-encode images, which also removes photo metadata such as location.
-- Passwords are hashed with argon2id. Cookies are `HttpOnly`, `Secure` and `SameSite`.
+- Passwords are hashed with argon2id. Cookies are `HttpOnly` and `SameSite`, and `Secure` when `PUBLIC_URL` is HTTPS.
 - Rooms and uploads need no account, so limit the rate of room creation, uploads, registrations, logins and
   room-code attempts by IP address, cap rooms per address and in total, and cap the disk space for uploads.
 - Expired rooms and their uploaded files are deleted automatically. Files left over after a server restart
   are deleted at startup.
 
-## 7. Deployment on a VDS
+## 7. Self-hosting in Docker
 
 **Required**
 - The project ships a Dockerfile, a `docker-compose.yml` and instructions for them.
 - Everything runs with one command where possible: `docker compose up -d`.
-- A VDS is the main hosting target, so its problems are planned for in advance.
+- Anyone can host it in Docker. The repository holds nothing about routing or infrastructure: domains, HTTPS and
+  reverse proxies are up to the host.
 
 **One-command setup**
-- Compose starts two services: the Go server, with the frontend inside, and Caddy.
-- Settings live in one `.env` file, with a documented `.env.example`. Only the domain and the administrator
-  password have to be filled in.
+- Compose starts one service: the Go server, with the frontend inside. It serves plain HTTP on one port.
+- Settings live in one `.env` file, with a documented `.env.example`. Only the administrator password has
+  to be filled in.
 - The server creates and migrates the database at startup, and creates the first administrator from `.env`.
-- Ready-made images are published by CI, so the VDS does not build anything.
-- Before the first run, the owner still has to install Docker and point the domain to the VDS.
+- Ready-made images are published by CI, so the host does not build anything.
 
-**Expected VDS problems**
+**Expected problems**
 
 | Problem | Plan |
 |---|---|
-| HTTPS certificates | Caddy gets and renews them; its data is kept in a volume |
-| No domain yet | An HTTP-only mode for testing; login and uploads are not safe in it |
-| Proxy hides visitor addresses | Trust forwarded addresses from Caddy only, so rate limits work |
+| A reverse proxy hides visitor addresses | Forwarded addresses are trusted only when `TRUST_PROXY` is set, so rate limits work |
 | Idle WebSockets get dropped | Regular pings and automatic reconnect |
-| Open ports | Publish only 80 and 443; the Go server is reachable only through Caddy |
 | Small memory | **(proposed)** Target: runs on 1 CPU and 1 GB RAM. Not measured yet |
 | Disk fills up | Cap upload space, delete expired rooms, rotate container logs |
-| Data loss | Data in one volume; a documented backup and restore command, with copies kept off the VDS |
+| Data loss | Data in one volume; a documented backup and restore command, with copies kept elsewhere |
 | Crash or reboot | `restart: unless-stopped` and a health check |
 | Updates | Pull and restart with one command; version-pinned images; back up before migrations |
 | Restart ends games | **(proposed)** Announce updates, or restart when no rooms are active |
@@ -215,13 +211,13 @@ docs/
 - Coverage is enforced: at least 75% for Go, and 80% for the unit-tested frontend files (`dates.ts`, `sets.ts`).
   The README shows the current values for `master`.
 - Unit tests start with game rules, date comparison, ZIP validation, roles, room expiry and private set expiry.
-- End-to-end tests use Playwright. They start the whole Compose setup, including Caddy over HTTP, with an
+- End-to-end tests use Playwright. They start the whole Compose setup with an
   empty database, and drive real browsers in desktop and phone sizes.
 - End-to-end scenarios: two players finish a game from an uploaded ZIP, including a reconnect; a user
   registers and publishes a set, and the administrator approves it; an expired room is deleted (with a short
   lifetime set for the test); an expired private set is deleted.
 - CD: a version tag on `master` runs all tests, publishes the amd64 and arm64 images and creates a GitHub release.
-  Every merge into `master` publishes a snapshot image, such as `1.0.1-SNAPSHOT`, after its tests pass. Updating the VDS stays a manual command.
+  Every merge into `master` publishes a snapshot image, such as `1.0.1-SNAPSHOT`, after its tests pass. Updating a server stays a manual command.
 
 ## 8. Future monetization
 
@@ -268,7 +264,7 @@ Each one ends with something that can be tried. Each one also adds its unit and 
 | 5 | Accounts and roles | Registration and login work, and a room can be created without an account |
 | 6 | Saved and public sets, administration | A set owner clicks Publish, the administrator approves it and someone else plays it |
 | 7 | English and Russian, phone layout, polish | All screens work in both languages on a phone |
-| 8 | Release: HTTPS setup, VDS instructions, backups, room expiry and limits, README, license, sample set | Someone else can host it by following the README |
+| 8 | Release: Docker instructions, backups, room expiry and limits, README, license, sample set | Someone else can host it by following the README |
 
 Room creation and uploads are open to anyone, so the server should not be public before the limits and room
 expiry of milestone 8 are in place.

@@ -16,18 +16,19 @@ The design is described in [docs/PLAN.md](docs/PLAN.md). Two sets to try are in 
 
 ## Host it
 
-On a server with [Docker](https://docs.docker.com/engine/install/), and a domain that points to it:
+With [Docker](https://docs.docker.com/engine/install/):
 
 ```bash
 mkdir erastack && cd erastack
 base=https://raw.githubusercontent.com/dp9v/erastack-game/master
 curl -fsSLO "$base/docker-compose.yml"
-curl -fsSLO "$base/Caddyfile"
 curl -fsSL "$base/.env.example" -o .env
 chmod 600 .env
-nano .env                  # set DOMAIN, ADMIN_PASSWORD and VERSION
+nano .env                  # set ADMIN_PASSWORD and VERSION
 docker compose up -d
 ```
+
+The game is then on <http://localhost:8080>.
 
 [docs/DEPLOY.md](docs/DEPLOY.md) covers this in full, with social logins, updates, backups and troubleshooting.
 

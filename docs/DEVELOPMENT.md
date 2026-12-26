@@ -32,9 +32,9 @@ To use another port, put `DEV_PORT=5180` before the command. To play from a phon
 `DEV_BIND=0.0.0.0` before it and open `http://<address of the computer>:5173`. Everyone in that network can then log in as
 the administrator.
 
-## Run it as on a server
+## Run the real image
 
-This builds the real image and runs it behind Caddy over plain HTTP. If you have no `.env` yet:
+This builds the image from the source and runs it. If you have no `.env` yet:
 
 ```bash
 cp .env.example .env
@@ -43,10 +43,8 @@ cp .env.example .env
 Set these values in it:
 
 ```
-DOMAIN=:80
 ADMIN_PASSWORD=<at least 8 characters>
 HTTP_PORT=127.0.0.1:8180
-HTTPS_PORT=127.0.0.1:18180
 ```
 
 ```bash
@@ -68,7 +66,7 @@ scripts/test.sh e2e      # browsers against the complete setup, with empty datab
 ```
 
 - The exit code is 0 only if all the checks passed.
-- `e2e` uses ports 8190, 8191, 18190 and 18191, and removes its containers afterwards. It downloads an image with
+- `e2e` uses ports 8190 and 8191, and removes its containers afterwards. It downloads an image with
   browsers of about 1 GB once. Traces of failed tests are left in `e2e/test-results/docker`.
 - `e2e` needs Docker's host network. It works as is on Linux; in Docker Desktop, turn on **Settings → Resources →
   Network → Enable host networking**.

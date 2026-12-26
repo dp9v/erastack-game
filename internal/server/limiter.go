@@ -64,7 +64,7 @@ func (l *limiter) sweep(now time.Time) {
 }
 
 // ip identifies the visitor. Only the last forwarded address counts, because it
-// is the one our own proxy added. IPv6 visitors usually own a whole /64.
+// is the one the reverse proxy added. IPv6 visitors usually own a whole /64.
 func (s *Server) ip(r *http.Request) string {
 	host, _, _ := net.SplitHostPort(r.RemoteAddr)
 	if s.cfg.TrustProxy {

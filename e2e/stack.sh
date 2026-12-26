@@ -8,7 +8,7 @@ cd "$(dirname "$0")/.."
 compose() {
   project=$1 port=$2
   shift 2
-  HTTP_PORT=127.0.0.1:$port HTTPS_PORT=127.0.0.1:1$port VERSION=e2e ENV_FILE=e2e/$project.env \
+  HTTP_PORT=127.0.0.1:$port VERSION=e2e ENV_FILE=e2e/$project.env \
     docker compose -p "erastack-e2e-$project" --env-file "e2e/$project.env" "$@"
 }
 

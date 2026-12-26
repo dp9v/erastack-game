@@ -1,43 +1,21 @@
 name: erastack
 
-x-logs: &logs
-  driver: json-file
-  options: { max-size: 10m, max-file: "3" }
-
 services:
   server:
     image: ghcr.io/dp9v/erastack-game:${VERSION:-latest}
     build: .
     restart: unless-stopped
-    logging: *logs
+    logging:
+      driver: json-file
+      options: { max-size: 10m, max-file: "3" }
     # Optional settings and social login keys reach the server from here.
     env_file: ["${ENV_FILE:-.env}"]
     environment:
-      DOMAIN: ${DOMAIN:?set DOMAIN in .env}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:?set ADMIN_PASSWORD in .env}
-      TRUST_PROXY: "true" # only Caddy can reach the server
       PORT: "8080"
       DATA_DIR: /data
+    ports: ["${HTTP_PORT:-8080}:8080"]
     volumes: [data:/data]
-
-  caddy:
-    image: caddy:2-alpine
-    restart: unless-stopped
-    logging: *logs
-    depends_on:
-      server: { condition: service_healthy }
-    environment:
-      DOMAIN: ${DOMAIN}
-    ports:
-      - "${HTTP_PORT:-80}:80"
-      - "${HTTPS_PORT:-443}:443"
-      - "${HTTPS_PORT:-443}:443/udp"
-    volumes:
-      - ./Caddyfile:/etc/caddy/Caddyfile:ro
-      - caddy_data:/data
-      - caddy_config:/config
 
 volumes:
   data:
-  caddy_data:
-  caddy_config:

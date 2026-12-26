@@ -20,9 +20,9 @@ Problems found in the first version, and things that could not be tested without
 | 1.6 | Limit saved sets per account | One account can use up the upload space of the whole server | A limit in `.env`, shown on My sets | S |
 | 1.7 | Reserve upload space exactly | Up to four uploads at once rely on the same free space, so the cap can be exceeded | Parallel uploads cannot pass the cap | S |
 | 1.8 | Moderate public rooms | Strangers meet there, but names are not checked and a removed player can come straight back | The administrator can close a room, and a removed player cannot rejoin it | M |
-| 1.9 | Trial run on the VDS | HTTPS, social logins, image publishing and the 1 GB memory target are untested | A tagged release runs on the VDS from published images, each login works, memory is measured during play | M |
+| 1.9 | Trial run of a release | Social logins, image publishing and the 1 GB memory target are untested | A tagged release runs from published images, each login works, memory is measured during play | M |
 
-For 1.9 the owner has to provide a domain, a VDS, and an app registered with each login provider. The published image
+For 1.9 the owner has to provide a server with a public address, and an app registered with each login provider. The published image
 must also be set to public on GitHub, and the name checked in trademark databases (see PLAN.md).
 
 ## Stage 2: better play

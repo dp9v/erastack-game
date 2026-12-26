@@ -1,7 +1,0 @@
-{$DOMAIN} {
-	encode
-	reverse_proxy server:8080 {
-		# Pass WebSockets and uploads through without buffering.
-		flush_interval -1
-	}
-}

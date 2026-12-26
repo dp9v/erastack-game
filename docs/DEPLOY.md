@@ -1,20 +1,15 @@
-# Deploy on a server
+# Host it with Docker
 
-## What you need
-
-- A Linux server (VDS), amd64 or arm64, with [Docker](https://docs.docker.com/engine/install/).
-- A domain whose DNS record points to the server.
-- Ports 80 and 443 open, and not used by another program.
+You need [Docker](https://docs.docker.com/engine/install/) on an amd64 or arm64 machine.
 
 ## Install
 
-The game comes as a ready-made image, so the server needs only three files, not the whole repository:
+The game comes as a ready-made image, so you need only two files, not the whole repository:
 
 ```bash
 mkdir erastack && cd erastack
 base=https://raw.githubusercontent.com/dp9v/erastack-game/master
 curl -fsSLO "$base/docker-compose.yml"
-curl -fsSLO "$base/Caddyfile"
 curl -fsSL "$base/.env.example" -o .env
 chmod 600 .env
 nano .env
@@ -23,7 +18,6 @@ nano .env
 Set these values:
 
 ```
-DOMAIN=game.example.com
 ADMIN_PASSWORD=<at least 8 characters>
 VERSION=1.0.0
 ```
@@ -35,10 +29,10 @@ it the server uses `latest`, which exists only after the first release; until th
 ```bash
 docker compose pull
 docker compose up -d
-docker compose ps        # both services are up, and the server is "healthy"
+docker compose ps        # the server is "healthy"
 ```
 
-Open `https://<your domain>` and log in as `admin`. Caddy gets the HTTPS certificate by itself, which can take a minute.
+Open <http://localhost:8080> and log in as `admin`.
 
 To build the image from the source instead, clone the repository, create `.env` there and run
 `docker compose up -d --build`. That needs more memory than running the game.
@@ -46,17 +40,22 @@ To build the image from the source instead, clone the repository, create `.env` 
 To offer a first set, upload a ZIP from [samples/](../samples) in the card editor, save it, publish it, and approve it
 under Administration.
 
-**Without a domain**, set `DOMAIN=:80` to try it over plain HTTP. Passwords are not protected in that mode.
-
 ## Settings
 
 Every setting, with its default, is listed in [.env.example](../.env.example). Run `docker compose up -d` after a change.
 `ADMIN_PASSWORD` is used only when the account is created; changing it later has no effect.
 
+The game serves plain HTTP on `HTTP_PORT`, 8080 by default. If you make it reachable another way:
+
+- Set `PUBLIC_URL` to the address players open. Social logins need it, and `https://` protects the login cookies.
+- Set `TRUST_PROXY=true` behind a reverse proxy, and make the game reachable only through it. Without this setting, all
+  visitors share the same limits. The proxy must pass WebSockets and the original `Host`, and add the visitor's address to
+  `X-Forwarded-For`.
+
 ### Social logins
 
 GitHub, Google, Yandex, Microsoft and Facebook are supported. Register an app with the provider, give it the callback
-address `https://<your domain>/api/auth/<provider>/callback` (for example `.../api/auth/github/callback`), put both keys
+address `<PUBLIC_URL>/api/auth/<provider>/callback` (for example `.../api/auth/github/callback`), put both keys
 in `.env` and run `docker compose up -d` again. Only the account ID and name are used; no email address is requested.
 
 ## Backup and restore
@@ -94,7 +93,7 @@ A restart ends the games in progress. Accounts and saved sets are kept.
 
 1. Take a backup, as above.
 2. Set the new `VERSION` in `.env`.
-3. If the release notes mention a change to `docker-compose.yml` or `Caddyfile`, download that file again as in
+3. If the release notes mention a change to `docker-compose.yml`, download it again as in
    [Install](#install). Do not download `.env` again: that would overwrite your settings.
 4. Run:
 
@@ -113,14 +112,12 @@ not work with it: restore the backup taken before the update. This loses everyth
 ```bash
 docker compose ps
 docker compose logs --tail 100 server
-docker compose logs --tail 100 caddy
 ```
 
 | Problem | Likely cause |
 |---|---|
-| `set DOMAIN in .env` or `set ADMIN_PASSWORD in .env` | The value is missing in `.env` |
-| `port is already allocated` | Another program uses port 80 or 443 |
-| The browser reports a certificate error | The DNS record does not point to this server yet, or port 80 or 443 is closed. See the Caddy log |
-| Caddy does not start, and `Caddyfile` is a directory | The file was missing at the first start. Run `docker compose down`, remove the directory, download the file and start again |
+| `set ADMIN_PASSWORD in .env` | The value is missing in `.env` |
+| `port is already allocated` | Another program uses the port; set another `HTTP_PORT` |
+| Logging in seems to work, but you stay logged out | `PUBLIC_URL` starts with `https://`, but the page is open over `http://` |
 | `unauthorized`, `denied` or `not found` while pulling | The image is private or the version does not exist, see [RELEASE.md](RELEASE.md) |
 | The admin password does not work | It was changed in `.env` after the account was created; the first one still applies |

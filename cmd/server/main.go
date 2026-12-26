@@ -67,16 +67,8 @@ func healthcheck() error {
 	return nil
 }
 
-// publicURL derives the address from DOMAIN unless PUBLIC_URL is set. A domain
-// starting with ":" is the HTTP-only test mode.
 func publicURL() string {
-	if u := os.Getenv("PUBLIC_URL"); u != "" {
-		return strings.TrimRight(u, "/")
-	}
-	if d := os.Getenv("DOMAIN"); d != "" && !strings.HasPrefix(d, ":") {
-		return "https://" + d
-	}
-	return "http://localhost:" + env("PORT", "8080")
+	return strings.TrimRight(env("PUBLIC_URL", "http://localhost:"+env("PORT", "8080")), "/")
 }
 
 func createAdmin(st *store.Store) error {

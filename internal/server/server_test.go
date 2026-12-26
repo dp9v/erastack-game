@@ -8,11 +8,13 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"log"
 	"net/http"
 	"net/http/cookiejar"
 	"net/http/httptest"
 	"net/url"
 	"strings"
+	"sync"
 	"testing"
 	"testing/fstest"
 	"time"
@@ -157,6 +159,95 @@ func TestRoles(t *testing.T) {
 	user.login("Ann", reset.Password, false)
 	user.call("POST", "/api/auth/logout", nil, 200, nil)
 	user.call("GET", "/api/my/sets", nil, 401, nil)
+}
+
+type logBuffer struct {
+	sync.Mutex
+	bytes.Buffer
+}
+
+func (b *logBuffer) Write(p []byte) (int, error) {
+	b.Lock()
+	defer b.Unlock()
+	return b.Buffer.Write(p)
+}
+
+// take returns what was logged since the last call.
+func (b *logBuffer) take() string {
+	b.Lock()
+	defer b.Unlock()
+	s := b.String()
+	b.Reset()
+	return s
+}
+
+func TestSecurityLog(t *testing.T) {
+	var out logBuffer
+	old := log.Writer()
+	log.SetOutput(&out)
+	t.Cleanup(func() { log.SetOutput(old) })
+	a := start(t, nil)
+	ann, admin := a.browser().login("ann", "password1", true), a.browser().login("admin", "adminpass", false)
+	var made struct{ ID string }
+	ann.call("POST", "/api/sets", setZip("One", 5), 200, &made)
+	var own struct{ ID string }
+	ann.call("POST", "/api/sets", setZip("Own", 5), 200, &own)
+	var users []store.User
+	admin.call("GET", "/api/admin/users", nil, 200, &users)
+	user := "/api/admin/users/"
+	for _, u := range users {
+		if !u.Admin {
+			user += u.ID
+		}
+	}
+	set := "/api/admin/sets/" + made.ID
+	review := func() decision {
+		ann.call("POST", "/api/sets/"+made.ID+"/publish", nil, 200, nil)
+		var queue []store.SetInfo
+		admin.call("GET", "/api/admin/review", nil, 200, &queue)
+		return decision{VersionID: queue[0].VersionID}
+	}
+	var room struct{ Code string }
+	ann.call("POST", roomPath(twoPlayers, made.ID), nil, 200, &room)
+	if s := out.take(); s != "" {
+		t.Errorf("ordinary use was logged: %s", s)
+	}
+	expect := func(want string) {
+		t.Helper()
+		if s := out.take(); strings.Count(s, "\n") != 1 || !strings.Contains(s, want) {
+			t.Errorf("got %q, want %q", s, want)
+		}
+	}
+
+	guest := a.browser()
+	guest.call("POST", "/api/auth/login", credentials{"ANN", "secret-typo"}, 401, nil)
+	expect("WARN login failed account=ann\n")
+	guest.call("POST", "/api/auth/login", credentials{"my-password", "x"}, 401, nil)
+	expect("WARN login failed account=\"\"\n")
+
+	admin.call("POST", set+"/reject", review(), 200, nil)
+	expect("INFO admin: set rejected admin=admin set=" + made.ID)
+	d := review()
+	admin.call("POST", set+"/approve", decision{VersionID: "stale"}, 409, nil)
+	admin.call("POST", set+"/approve", d, 200, nil)
+	expect("INFO admin: set approved admin=admin set=" + made.ID)
+	admin.call("POST", "/api/admin/rooms/"+room.Code+"/extend", nil, 200, nil)
+	expect("INFO admin: room extended admin=admin")
+	ann.call("DELETE", "/api/sets/"+own.ID, nil, 200, nil)
+	admin.call("DELETE", "/api/sets/"+made.ID, nil, 200, nil)
+	expect("INFO admin: set deleted admin=admin set=" + made.ID + " title=One")
+	var reset struct{ Password string }
+	admin.call("POST", user+"/password", nil, 200, &reset)
+	expect("INFO admin: password reset admin=admin user=ann\n") // and not the password
+	admin.call("POST", user+"/block", map[string]bool{"blocked": true}, 200, nil)
+	expect("INFO admin: user blocked admin=admin user=ann")
+	admin.call("POST", user+"/block", map[string]bool{"blocked": false}, 200, nil)
+	expect("INFO admin: user unblocked admin=admin user=ann")
+	admin.call("POST", "/api/admin/users/unknown/block", map[string]bool{"blocked": true}, 404, nil)
+	admin.call("POST", "/api/admin/users/unknown/password", nil, 404, nil)
+	if s := out.take(); s != "" {
+		t.Errorf("a failed action was logged: %s", s)
+	}
 }
 
 func TestPublishAndPlay(t *testing.T) {

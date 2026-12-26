@@ -138,6 +138,8 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	if len(c.Password) > 256 || !auth.CheckPassword(u.PasswordHash, c.Password) {
+		// Empty for an unknown name: people type passwords into that field by mistake.
+		slog.Warn("login failed", "account", u.Username)
 		return &apiError{401, "wrong_login"}
 	}
 	if u.Blocked {

@@ -165,6 +165,7 @@ docs/
 - Passwords are hashed with argon2id. Cookies are `HttpOnly`, `Secure` and `SameSite`.
 - Rooms and uploads need no account, so limit the rate of room creation, uploads, registrations, logins and
   room-code attempts by IP address, cap rooms per address and in total, and cap the disk space for uploads.
+- Failed password logins and administrator actions are logged, without passwords or visitor addresses.
 - Expired rooms and their uploaded files are deleted automatically. Files left over after a server restart
   are deleted at startup.
 

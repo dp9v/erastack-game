@@ -2,16 +2,20 @@
 
 ## What you need
 
-- A Linux server (VDS), amd64 or arm64, with [Docker](https://docs.docker.com/engine/install/) and Git.
+- A Linux server (VDS), amd64 or arm64, with [Docker](https://docs.docker.com/engine/install/).
 - A domain whose DNS record points to the server.
 - Ports 80 and 443 open, and not used by another program.
 
 ## Install
 
+The game comes as a ready-made image, so the server needs only three files, not the whole repository:
+
 ```bash
-git clone https://github.com/dp9v/erastack-game.git
-cd erastack-game
-cp .env.example .env
+mkdir erastack && cd erastack
+base=https://raw.githubusercontent.com/dp9v/erastack-game/master
+curl -fsSLO "$base/docker-compose.yml"
+curl -fsSLO "$base/Caddyfile"
+curl -fsSL "$base/.env.example" -o .env
 chmod 600 .env
 nano .env
 ```
@@ -25,17 +29,19 @@ VERSION=1.0.0
 ```
 
 `VERSION` is a number from the [releases page](https://github.com/dp9v/erastack-game/releases), without the `v`. Without
-it the server uses `latest`. Then start it:
+it the server uses `latest`, which exists only after the first release; until then, use a
+[snapshot](RELEASE.md#snapshots). Then start it:
 
 ```bash
+docker compose pull
 docker compose up -d
 docker compose ps        # both services are up, and the server is "healthy"
 ```
 
 Open `https://<your domain>` and log in as `admin`. Caddy gets the HTTPS certificate by itself, which can take a minute.
 
-If no published image can be downloaded for `VERSION`, Docker builds one from the source instead. That needs more memory
-than running the game.
+To build the image from the source instead, clone the repository, create `.env` there and run
+`docker compose up -d --build`. That needs more memory than running the game.
 
 To offer a first set, upload a ZIP from [samples/](../samples) in the card editor, save it, publish it, and approve it
 under Administration.
@@ -77,10 +83,11 @@ A restart ends the games in progress. Accounts and saved sets are kept.
 
 1. Take a backup, as above.
 2. Set the new `VERSION` in `.env`.
-3. Run:
+3. If the release notes mention a change to `docker-compose.yml` or `Caddyfile`, download that file again as in
+   [Install](#install). Do not download `.env` again: that would overwrite your settings.
+4. Run:
 
    ```bash
-   git pull
    docker compose pull
    docker compose up -d
    ```
@@ -103,5 +110,6 @@ docker compose logs --tail 100 caddy
 | `set DOMAIN in .env` or `set ADMIN_PASSWORD in .env` | The value is missing in `.env` |
 | `port is already allocated` | Another program uses port 80 or 443 |
 | The browser reports a certificate error | The DNS record does not point to this server yet, or port 80 or 443 is closed. See the Caddy log |
-| `unauthorized` or `denied` while pulling | The image is private or the version does not exist, see [RELEASE.md](RELEASE.md) |
+| Caddy does not start, and `Caddyfile` is a directory | The file was missing at the first start. Run `docker compose down`, remove the directory, download the file and start again |
+| `unauthorized`, `denied` or `not found` while pulling | The image is private or the version does not exist, see [RELEASE.md](RELEASE.md) |
 | The admin password does not work | It was changed in `.env` after the account was created; the first one still applies |

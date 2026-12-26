@@ -54,8 +54,8 @@ func (s *Server) adminPassword(w http.ResponseWriter, r *http.Request, u *store.
 	}
 	token, _ := auth.NewToken()
 	password := token[:12]
-	err = s.store.SetPassword(target.ID, auth.HashPassword(password))
-	if err := logAdmin(u, err, "password reset", "user", target.Username); err != nil {
+	err = logAdmin(u, s.store.SetPassword(target.ID, auth.HashPassword(password)), "password reset", "user", target.Username)
+	if err != nil {
 		return err
 	}
 	return send(w, map[string]string{"password": password})

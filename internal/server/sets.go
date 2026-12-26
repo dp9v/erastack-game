@@ -145,7 +145,11 @@ func (s *Server) deleteSet(w http.ResponseWriter, r *http.Request, u *store.User
 	if err != nil {
 		return err
 	}
-	return reply(w, s.store.DeleteSet(set.ID))
+	err = s.store.DeleteSet(set.ID)
+	if set.OwnerID != u.ID {
+		err = logAdmin(u, err, "set deleted", "set", set.ID, "title", set.Title)
+	}
+	return reply(w, err)
 }
 
 func (s *Server) publishSet(w http.ResponseWriter, r *http.Request, u *store.User) error {

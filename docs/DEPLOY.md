@@ -76,6 +76,17 @@ docker run --rm -i -u 0 -v erastack_data:/data alpine sh -c \
 docker compose up -d
 ```
 
+## Logs
+
+```bash
+docker compose logs -t server | grep 'login failed'    # wrong passwords
+docker compose logs -t server | grep 'admin:'          # what administrators changed
+```
+
+A wrong login shows the account, or an empty name if there is no such account. These entries
+hold no passwords or visitor addresses. At most 30 MB of logs are kept, and an update or `docker compose down` deletes
+them.
+
 ## Update
 
 A restart ends the games in progress. Accounts and saved sets are kept.

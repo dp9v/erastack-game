@@ -19,10 +19,13 @@ The design is described in [docs/PLAN.md](docs/PLAN.md). Two sets to try are in 
 On a server with [Docker](https://docs.docker.com/engine/install/), and a domain that points to it:
 
 ```bash
-git clone https://github.com/dp9v/erastack-game.git
-cd erastack-game
-cp .env.example .env
-nano .env                  # set DOMAIN and ADMIN_PASSWORD
+mkdir erastack && cd erastack
+base=https://raw.githubusercontent.com/dp9v/erastack-game/master
+curl -fsSLO "$base/docker-compose.yml"
+curl -fsSLO "$base/Caddyfile"
+curl -fsSL "$base/.env.example" -o .env
+chmod 600 .env
+nano .env                  # set DOMAIN, ADMIN_PASSWORD and VERSION
 docker compose up -d
 ```
 

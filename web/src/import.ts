@@ -169,15 +169,18 @@ Answer only with JSON in one code block, in exactly this format:
 ${JSON.stringify(example, null, 2)}
 
 Rules:
-- Use real, well-documented events. Leave out an event if you are not sure of its year.
+- Use real, well-documented events with a generally accepted year. Leave out inventions and events whose year is only an estimate or is disputed.
+- The date must be the date of exactly what the text says. A launch, an arrival and a landing are different events with different dates. For a patent, use the date it was granted.
+- Say that something was the "first" only if that is exactly true. Add the detail that makes it true, such as "first crewed".
 - "year" is a whole number. Years BC are negative: 44 BC is -44. There is no year 0.
-- "month" and "day" are optional numbers. Add them only if you are sure, and never a day without a month.
+- "month" and "day" are optional numbers. A wrong day is worse than no day: add them only if you are certain, and never a day without a month.
 - Never put the date, the year or the century of the event in its text: players have to guess it.
 - Every event happens at one moment, not over a period, and no two cards are about the same event.
 - Spread the dates out, and avoid several events in the same year.
 - Write each event as one short sentence that is clear without other context, at most 100 characters.
 - Write every text in every language listed above, with the same meaning. A name has at most ${maxTitle} characters.
-- Do not add comments, sources or other fields.${
+- Do not add comments, sources or other fields.
+- Before you answer, check every date once more.${
     existing.length
       ? `
 

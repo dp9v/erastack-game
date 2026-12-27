@@ -25,7 +25,7 @@ export function png(): Buffer {
  */
 export function zipFile(title: string, count: number, russian = '') {
   const cards = Array.from({ length: count }, (_, i) => ({
-    text: russian ? { en: { en: `Event ${1000 + i * 10}` }, ru: `Событие ${1000 + i * 10}` } : { en: `Event ${1000 + i * 10}` },
+    text: russian ? { en: `Event ${1000 + i * 10}`, ru: `Событие ${1000 + i * 10}` } : { en: `Event ${1000 + i * 10}` },
     date: { year: 1000 + i * 10 },
     image: 'images/a.png',
   }))

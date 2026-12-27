@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router'
 import { api, ApiError } from '../api'
 import { formatDate, monthNames } from '../dates'
-import { isLanguage, languageName, languages, pickLanguage } from '../languages'
+import { languageName, languages, pickLanguage } from '../languages'
 import {
   addLanguage,
   cardDate,
@@ -96,7 +96,6 @@ export function Editor() {
         onChange={setPicked}
         note={(l) => draft.languages.length > 1 && missing(draft, l) > 0 && t('editor.missing', { count: missing(draft, l) })}
       />
-      {!isLanguage(lang) && <p className="note error">{t('editor.chooseLanguage')}</p>}
       <div className="row">
         {free.length > 0 && (
           <label className="inline">
@@ -109,26 +108,25 @@ export function Editor() {
               }}
             >
               {[lang, ...free].map((l) => (
-                <option key={l} value={l} disabled={!isLanguage(l)}>
-                  {languageName(l) || t('unknownLanguage')}
+                <option key={l} value={l}>
+                  {languageName(l)}
                 </option>
               ))}
             </select>
           </label>
         )}
-        {isLanguage(lang) &&
-          free.map((l) => (
-            <button
-              key={l}
-              className="button quiet"
-              onClick={() => {
-                setDraft(addLanguage(draft, l))
-                setPicked(l)
-              }}
-            >
-              {t('editor.addLanguage', { language: languageName(l) })}
-            </button>
-          ))}
+        {free.map((l) => (
+          <button
+            key={l}
+            className="button quiet"
+            onClick={() => {
+              setDraft(addLanguage(draft, l))
+              setPicked(l)
+            }}
+          >
+            {t('editor.addLanguage', { language: languageName(l) })}
+          </button>
+        ))}
         {draft.languages.length > 1 && (
           <button
             className="link danger"
@@ -236,7 +234,7 @@ function CardEditor(props: {
           aria-label={t('editor.event')}
           placeholder={t('editor.event')}
           value={text}
-          lang={isLanguage(lang) ? lang : undefined}
+          lang={lang}
           maxLength={300}
           rows={2}
           autoFocus={fresh.current}

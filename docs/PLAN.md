@@ -83,8 +83,6 @@ A card has event text (required), a date (required) and an image (optional). A s
   one. Dates and images are shared. An unfinished translation can only be kept as a draft in the editor.
 - Every player picks the language of the cards during the game, separately from the interface. It starts as the
   language of the interface, else English, else the first language of the set. The browser remembers the choice.
-- Older sets had one language with any name. They stay playable; one outside the list gets a language from it
-  the next time the owner edits the set.
 
 **Editor**
 - One editor for everyone. It runs in the browser and keeps the draft there, so nothing is stored on the

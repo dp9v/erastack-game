@@ -111,12 +111,12 @@ func (b *browser) login(name, password string, register bool) *browser {
 func setZip(title string, cards int) []byte {
 	var list []string
 	for i := range cards {
-		list = append(list, fmt.Sprintf(`{"text":"card %d","date":{"year":%d}}`, i, 1000+i))
+		list = append(list, fmt.Sprintf(`{"text":{"en":"card %d"},"date":{"year":%d}}`, i, 1000+i))
 	}
 	var buf bytes.Buffer
 	zw := zip.NewWriter(&buf)
 	f, _ := zw.Create("set.json")
-	fmt.Fprintf(f, `{"version":1,"title":%q,"cards":[%s]}`, title, strings.Join(list, ","))
+	fmt.Fprintf(f, `{"version":2,"languages":["en"],"title":{"en":%q},"cards":[%s]}`, title, strings.Join(list, ","))
 	zw.Close()
 	return buf.Bytes()
 }

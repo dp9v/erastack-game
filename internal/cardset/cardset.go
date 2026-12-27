@@ -18,14 +18,11 @@ import (
 	"github.com/dp9v/erastack-game/internal/limits"
 )
 
-// FormatVersion is the one written. Version 1, with a single language, can
-// still be read.
 const FormatVersion = 2
 
 const (
 	maxTitle       = 100
 	maxDescription = 1000
-	maxLanguage    = 35
 	maxText        = 300
 	maxSetJSON     = 4 << 20
 )
@@ -46,72 +43,26 @@ type Set struct {
 	Cards       []Card   `json:"cards"`
 }
 
-// setV1 is a set of format version 1.
-type setV1 struct {
-	Version     int      `json:"version"`
-	Title       string   `json:"title"`
-	Description string   `json:"description,omitempty"`
-	Language    string   `json:"language,omitempty"`
-	Cards       []cardV1 `json:"cards"`
-}
-
-type cardV1 struct {
-	Text  string    `json:"text"`
-	Date  game.Date `json:"date"`
-	Image string    `json:"image,omitempty"`
-}
-
-func (o *setV1) upgrade() *Set {
-	lang := legacyLanguage(o.Language)
-	s := &Set{Version: FormatVersion, Languages: []string{lang}, Title: Texts{lang: o.Title}, Description: Texts{lang: o.Description}}
-	for _, c := range o.Cards {
-		s.Cards = append(s.Cards, Card{Texts{lang: c.Text}, c.Date, c.Image})
-	}
-	return s
-}
-
-func (s *Set) downgrade() *setV1 {
-	lang := s.Languages[0]
-	o := &setV1{Version: 1, Title: s.Title[lang], Description: s.Description[lang], Language: lang}
-	if lang == unknownLanguage {
-		o.Language = ""
-	}
-	for _, c := range s.Cards {
-		o.Cards = append(o.Cards, cardV1{c.Text[lang], c.Date, c.Image})
-	}
-	return o
-}
-
-// parse reads and validates a set.json of any known version.
+// parse reads and validates a set.json.
 func parse(raw []byte, lim limits.Limits) (*Set, error) {
+	// The version comes first: other versions may have other types.
 	var head struct {
 		Version int `json:"version"`
 	}
 	if err := json.Unmarshal(raw, &head); err != nil {
 		return nil, fail("bad_set_json")
 	}
-	set := &Set{}
-	switch head.Version {
-	case 1:
-		var old setV1
-		if err := json.Unmarshal(raw, &old); err != nil {
-			return nil, fail("bad_set_json")
-		}
-		if tooLong(old.Language, maxLanguage) {
-			return nil, fail("bad_languages")
-		}
-		set = old.upgrade()
-	case FormatVersion:
-		if err := json.Unmarshal(raw, set); err != nil {
-			return nil, fail("bad_set_json")
-		}
-		if !validLanguages(set.Languages) {
-			return nil, fail("bad_languages")
-		}
-	default:
+	if head.Version != FormatVersion {
 		return nil, fail("unsupported_version")
 	}
-	return set, set.validate(lim)
+	var set Set
+	if err := json.Unmarshal(raw, &set); err != nil {
+		return nil, fail("bad_set_json")
+	}
+	if !validLanguages(set.Languages) {
+		return nil, fail("bad_languages")
+	}
+	return &set, set.validate(lim)
 }
 
 func validLanguages(list []string) bool {
@@ -326,11 +277,7 @@ func Export(w io.Writer, set *Set, dir string) error {
 	enc := json.NewEncoder(f)
 	enc.SetEscapeHTML(false)
 	enc.SetIndent("", "  ")
-	var file any = out
-	if out.legacy() {
-		file = out.downgrade()
-	}
-	if err := enc.Encode(file); err != nil {
+	if err := enc.Encode(out); err != nil {
 		return err
 	}
 	return zw.Close()

@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router'
 import { ApiError, type RoomState } from '../api'
 import { clock } from '../dates'
-import { isLanguage, languageName, pickLanguage } from '../languages'
+import { languageName, pickLanguage } from '../languages'
 import { ErrorNote, Field, useTask } from '../ui'
 import { useRoom, type Act } from '../useRoom'
 import { Game } from './Game'
@@ -33,7 +33,7 @@ function RoomView({ code }: { code: string }) {
   return (
     <main className="room">
       <div className="room-bar">
-        <strong lang={isLanguage(lang) ? lang : undefined}>{state.title[lang]}</strong>
+        <strong lang={lang}>{state.title[lang]}</strong>
         <span className="code">{state.code}</span>
         <span className="muted">
           {[t('room.closes', { time: clock(state.closesAt) }), state.viewers > 0 && t('room.viewers', { count: state.viewers })]

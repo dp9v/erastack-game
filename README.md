@@ -59,7 +59,6 @@ my-set.zip
 - A set has at least one language, the main one first: `en` or `ru`, the languages of the interface. The title and every
   card need a text in each of them. So does the `description`, if there is one.
 - `month`, `day` and `image` are optional. BC years are negative and there is no year 0.
-- Files of version 1, which had plain texts and one `language`, still work.
 
 ## Development
 

@@ -214,7 +214,7 @@ func TestMigrationKeepsOldSets(t *testing.T) {
 		cards += fmt.Sprintf(`,{"text":"%d","date":{"year":%d}}`, i, i+1)
 	}
 	cards += "]"
-	labels := map[string]string{"en": "en", "Русский": "ru", "ru-RU": "ru", "Čeština": "Čeština", "": "und"}
+	labels := map[string]string{"en": "en", "Русский": "ru", "ru-RU": "ru", "Čeština": "en", "": "en"}
 	for label := range labels {
 		_, err := f.db.Exec("INSERT INTO sets VALUES (?1, 'u', 0, ?1, NULL, NULL, NULL)", "s"+label)
 		f.ok(err)

@@ -21,15 +21,20 @@ export function png(): Buffer {
 
 /**
  * Cards named "Event <year>", so that a test knows the right place. With a Russian title
- * the set has both languages, else it is in the older format with one.
+ * the set has both languages.
  */
 export function zipFile(title: string, count: number, russian = '') {
   const cards = Array.from({ length: count }, (_, i) => ({
-    text: russian ? { en: `Event ${1000 + i * 10}`, ru: `Событие ${1000 + i * 10}` } : `Event ${1000 + i * 10}`,
+    text: russian ? { en: { en: `Event ${1000 + i * 10}` }, ru: `Событие ${1000 + i * 10}` } : { en: `Event ${1000 + i * 10}` },
     date: { year: 1000 + i * 10 },
     image: 'images/a.png',
   }))
-  const set = russian ? { version: 2, languages: ['en', 'ru'], title: { en: title, ru: russian }, cards } : { version: 1, title, language: 'en', cards }
+  const set = {
+    version: 2,
+    languages: russian ? ['en', 'ru'] : ['en'],
+    title: russian ? { en: title, ru: russian } : { en: title },
+    cards,
+  }
   const zip = zipSync({ 'set.json': strToU8(JSON.stringify(set)), 'images/a.png': png() })
   return { name: 'set.zip', mimeType: 'application/zip', buffer: Buffer.from(zip) }
 }

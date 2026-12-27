@@ -50,7 +50,7 @@ func pngBytes(w, h int) []byte {
 const twoLanguages = `{"version":2,"languages":["ru","en"],"title":{"en":"T","ru":"Т","fr":"x"},
 	"cards":[{"text":{"en":"A","ru":"А"},"date":{"year":1969},"image":"images/moon-1969.png"}]}`
 
-const oneCard = `{"version":1,"title":"T","cards":[{"text":"A","date":{"year":1969}%s}]}`
+const oneCard = `{"version":2,"languages":["en"],"title":{"en":"T"},"cards":[{"text":{"en":"A"},"date":{"year":1969}%s}]}`
 
 func setJSON(extra string) []byte { return []byte(strings.Replace(oneCard, "%s", extra, 1)) }
 
@@ -112,12 +112,12 @@ func TestRejects(t *testing.T) {
 		{"zip size", "zip_too_large", map[string][]byte{"set.json": setJSON("")}, tiny},
 		{"no set.json", "missing_set_json", map[string][]byte{"x": nil}, def},
 		{"bad json", "bad_set_json", map[string][]byte{"set.json": []byte("{")}, def},
-		{"version", "unsupported_version", map[string][]byte{"set.json": []byte(`{"version":3}`)}, def},
-		{"title", "bad_title", map[string][]byte{"set.json": []byte(`{"version":1,"title":" "}`)}, def},
-		{"no cards", "no_cards", map[string][]byte{"set.json": []byte(`{"version":1,"title":"T"}`)}, def},
+		{"version", "unsupported_version", map[string][]byte{"set.json": []byte(`{"version":1,"title":"T"}`)}, def},
+		{"title", "bad_title", map[string][]byte{"set.json": []byte(`{"version":2,"languages":["en"],"title":{"en":" "}}`)}, def},
+		{"no cards", "no_cards", map[string][]byte{"set.json": []byte(`{"version":2,"languages":["en"],"title":{"en":"T"}}`)}, def},
 		{"too many cards", "too_many_cards", map[string][]byte{"set.json": setJSON("")}, few},
-		{"date", "bad_card_date", map[string][]byte{"set.json": []byte(`{"version":1,"title":"T","cards":[{"text":"A","date":{"year":0}}]}`)}, def},
-		{"text", "bad_card_text", map[string][]byte{"set.json": []byte(`{"version":1,"title":"T","cards":[{"date":{"year":1}}]}`)}, def},
+		{"date", "bad_card_date", map[string][]byte{"set.json": []byte(`{"version":2,"languages":["en"],"title":{"en":"T"},"cards":[{"text":{"en":"A"},"date":{"year":0}}]}`)}, def},
+		{"text", "bad_card_text", map[string][]byte{"set.json": []byte(`{"version":2,"languages":["en"],"title":{"en":"T"},"cards":[{"date":{"year":1}}]}`)}, def},
 		{"parent path", "bad_path", map[string][]byte{"set.json": setJSON(""), "../evil": nil}, def},
 		{"absolute path", "bad_path", map[string][]byte{"set.json": setJSON(""), "/etc/x": nil}, def},
 		{"backslash", "bad_path", map[string][]byte{"set.json": setJSON(""), `..\evil`: nil}, def},
@@ -180,28 +180,6 @@ func TestTranslationMustBeComplete(t *testing.T) {
 		var e *Error
 		if !errors.As(err, &e) || *e != c.want {
 			t.Errorf("%s: got %+v, want %+v", c.body, e, c.want)
-		}
-	}
-}
-
-func TestOldSetsStayPlayable(t *testing.T) {
-	for label, want := range map[string]string{"en": "en", "EN-us": "en", " Русский ": "ru", "Čeština": "Čeština", "": "und"} {
-		data := makeZip(t, map[string][]byte{"set.json": []byte(`{"version":1,"title":"T","description":"D","language":"` + label +
-			`","cards":[{"text":"A","date":{"year":1}}]}`)})
-		set, dir, err := doImport(t, data, limits.Default())
-		if err != nil {
-			t.Fatal(err)
-		}
-		// A download must be accepted again, whatever the language.
-		var out bytes.Buffer
-		if err := Export(&out, set, dir); err != nil {
-			t.Fatal(err)
-		}
-		if set, _, err = doImport(t, out.Bytes(), limits.Default()); err != nil {
-			t.Fatalf("%q: %v", label, err)
-		}
-		if set.Languages[0] != want || set.Title[want] != "T" || set.Description[want] != "D" || set.Cards[0].Text[want] != "A" {
-			t.Errorf("%q: got %+v", label, set)
 		}
 	}
 }

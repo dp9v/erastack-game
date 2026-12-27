@@ -15,7 +15,6 @@ import {
   removeLanguage,
   renameLanguage,
   shrinkImage,
-  upgradeDraft,
   writeZip,
 } from './sets'
 
@@ -87,39 +86,33 @@ test('a second language must be complete', async () => {
   expect(removeLanguage(d, 'en').cards[0]!.text).toEqual({ ru: 'Событие' })
 })
 
-test('an old set in another language needs one of the list', async () => {
-  const d = await readZip(zip({ 'set.json': '{"version":1,"title":"T","language":"Čeština","cards":[{"text":"A","date":{"year":1}}]}' }))
-  expect(d.languages).toEqual(['Čeština'])
-  expect(checkDraft(d, 5)?.code).toBe('bad_languages')
-  const renamed = renameLanguage(d, 'Čeština', 'en')
-  expect(renamed).toMatchObject({ languages: ['en'], title: { en: 'T' } })
-  expect(checkDraft(renamed, 5)).toBeNull()
+test('texts can be moved to the language they are really in', () => {
+  const d = renameLanguage(addLanguage(draft(card()), 'xx'), 'en', 'ru')
+  expect(d).toMatchObject({ languages: ['ru', 'xx'], title: { ru: 'Space', xx: '' } })
+  expect(d.cards[0]!.text).toEqual({ ru: 'Event', xx: '' })
 })
 
-test('keeps a draft of the earlier editor', () => {
-  const old = { setId: 'x', title: 'T', description: '', language: 'ru', cards: [{ key: 'k', text: 'A', year: '1', bc: false, month: 0, day: '' }] }
-  const d = upgradeDraft(old)!
-  expect(d).toEqual({ setId: 'x', languages: ['ru'], title: { ru: 'T' }, description: { ru: '' }, cards: [{ ...old.cards[0], text: { ru: 'A' } }] })
-  expect(upgradeDraft(d)).toBe(d)
-  expect(upgradeDraft(undefined)).toBeUndefined()
-  expect(isUsed(d)).toBe(true)
+test('knows whether a draft is worth keeping', () => {
+  expect(isUsed(draft())).toBe(true)
+  expect(isUsed({ ...emptyDraft('en'), cards: [card()] })).toBe(true)
   expect(isUsed(emptyDraft('en'))).toBe(false)
 })
 
 test('fills in what a set leaves out', async () => {
-  const d = await readZip(zip({ 'set.json': '{"version":1,"cards":[{"image":"images/missing.png"}]}' }))
-  expect(d).toMatchObject({ languages: ['und'], title: { und: '' }, description: { und: '' } })
-  expect(d.cards[0]).toMatchObject({ text: { und: '' }, year: '', bc: false, month: 0, day: '', image: undefined })
+  const d = await readZip(zip({ 'set.json': '{"version":2,"languages":["en"],"cards":[{"image":"images/missing.png"}]}' }))
+  expect(d).toMatchObject({ languages: ['en'], title: { en: '' }, description: { en: '' } })
+  expect(d.cards[0]).toMatchObject({ text: { en: '' }, year: '', bc: false, month: 0, day: '', image: undefined })
 })
 
 test.each([
   ['not_a_zip', new Blob(['hello'])],
   ['missing_set_json', zip({ 'other.txt': '' })],
   ['bad_set_json', zip({ 'set.json': '{' })],
-  ['unsupported_version', zip({ 'set.json': '{"version":3}' })],
+  ['unsupported_version', zip({ 'set.json': '{"version":1,"title":"T"}' })],
   ['unsupported_version', zip({ 'set.json': 'null' })],
   ['bad_languages', zip({ 'set.json': '{"version":2,"cards":[{}]}' })],
-  ['no_cards', zip({ 'set.json': '{"version":1,"cards":[]}' })],
+  ['bad_languages', zip({ 'set.json': '{"version":2,"languages":["xx"],"cards":[{}]}' })],
+  ['no_cards', zip({ 'set.json': '{"version":2,"languages":["en"],"cards":[]}' })],
 ])('refuses a file: %s', async (code, file) => {
   await expect(readZip(file)).rejects.toMatchObject({ code })
 })

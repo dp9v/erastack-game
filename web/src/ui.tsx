@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useState, type CSSPr
 import { useTranslation } from 'react-i18next'
 import { ApiError, type Config, type EventDate } from './api'
 import { formatDate, stratum } from './dates'
-import { isLanguage, languageName, pickLanguage, type Texts } from './languages'
+import { languageName, pickLanguage, type Texts } from './languages'
 
 export const AppContext = createContext<{ config: Config; reload: () => Promise<void> }>(null!)
 export const useApp = () => useContext(AppContext)
@@ -98,7 +98,7 @@ export function EventCard(props: {
       aria-pressed={onClick ? !!selected : undefined}
     >
       {image && <img src={image} alt="" draggable={false} />}
-      <span className="card-text" lang={isLanguage(lang) ? lang : undefined}>{text}</span>
+      <span className="card-text" lang={lang}>{text}</span>
       {date && <span className="card-date">{formatDate(date, i18n.language)}</span>}
     </Tag>
   )
@@ -111,7 +111,7 @@ export function LanguageTabs(props: { languages: string[]; value: string; onChan
     <div className="tabs" role="group" aria-label={t('cardLanguage')}>
       {props.languages.map((l) => (
         <button key={l} type="button" aria-pressed={l === props.value} onClick={() => props.onChange(l)}>
-          {[languageName(l) || t('unknownLanguage'), props.note?.(l)].filter(Boolean).join(' · ')}
+          {[languageName(l), props.note?.(l)].filter(Boolean).join(' · ')}
         </button>
       ))}
     </div>

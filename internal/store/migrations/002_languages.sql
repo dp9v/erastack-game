@@ -1,12 +1,10 @@
 -- Texts become JSON objects by language code, and a set gets a list of languages.
--- Old labels were free text; those that are not a known language are kept.
+-- The old label was free text: anything but Russian counts as English.
 ALTER TABLE versions RENAME COLUMN language TO languages;
 
 UPDATE versions SET languages = CASE
-    WHEN lower(trim(languages)) IN ('en', 'english') OR trim(languages) LIKE 'en-%' THEN 'en'
-    WHEN lower(trim(languages)) = 'ru' OR trim(languages) IN ('Русский', 'русский', 'РУССКИЙ') OR trim(languages) LIKE 'ru-%' THEN 'ru'
-    WHEN trim(languages) = '' THEN 'und'
-    ELSE trim(languages)
+    WHEN trim(languages) LIKE 'ru%' OR trim(languages) IN ('Русский', 'русский') THEN 'ru'
+    ELSE 'en'
 END;
 
 -- Every expression sees the row as it was before the update.

@@ -1,5 +1,4 @@
 import { expect, test } from '@playwright/test'
-import { strToU8, zipSync } from 'fflate'
 import { createRoom, fitsWidth, login, loginAdmin, newPage, png, unique } from './helpers'
 
 test('a set is made, downloaded, reopened, published, approved and played', async ({ page, browser, contextOptions, baseURL }) => {
@@ -86,26 +85,13 @@ test('a set is made, downloaded, reopened, published, approved and played', asyn
   await expect(guest.getByText(title)).toBeVisible()
 })
 
-test('an old set in an unknown language can be played, and gets a language when edited', async ({ page }) => {
-  const set = { version: 1, title: 'Dějiny', language: 'Čeština', cards: [1, 2, 3].map((year) => ({ text: `Rok ${year}`, date: { year } })) }
-  const file = { name: 'x.zip', mimeType: 'application/zip', buffer: Buffer.from(zipSync({ 'set.json': strToU8(JSON.stringify(set)) })) }
-  await page.goto('/create')
-  await page.locator('input[type=file]').setInputFiles(file)
-  await expect(page.getByRole('radio', { name: /Dějiny.*Čeština/ })).toBeChecked()
-  await page.getByLabel('Maximum players').fill('2')
-  await page.getByLabel('Cards per player').fill('1')
-  await page.getByLabel('Your name').fill('Ann')
-  await page.getByRole('button', { name: 'Create room' }).click()
-  await expect(page.locator('.room-bar')).toContainText('Dějiny')
-
+test('texts typed under the wrong language are moved to the right one', async ({ page }) => {
   await page.goto('/editor')
-  await page.locator('.row input[type=file]').setInputFiles(file)
-  await expect(page.getByLabel('Set name')).toHaveValue('Dějiny')
-  await page.getByRole('button', { name: 'Download ZIP' }).click()
-  await expect(page.locator('.save-bar').getByRole('alert')).toContainText('Choose the language')
-  await page.getByLabel('These texts are in').selectOption('English')
-  await expect(page.getByLabel('Set name')).toHaveValue('Dějiny')
-  await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download ZIP' }).click()])
+  await page.getByLabel('Set name').fill('Космос')
+  await page.getByLabel('These texts are in').selectOption('Русский')
+  await expect(page.getByLabel('Set name')).toHaveValue('Космос')
+  await expect(page.locator('.tabs').getByRole('button')).toHaveText(['Русский'])
+  await fitsWidth(page)
 })
 
 test('a broken upload is explained', async ({ page }) => {

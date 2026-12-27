@@ -1,6 +1,6 @@
 import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate'
 import { ApiError, type EventDate } from './api'
-import { isLanguage, legacyLanguage, type Texts } from './languages'
+import { isLanguage, type Texts } from './languages'
 
 /** A card in the editor. Date parts are text so that half-typed values are kept. */
 export interface DraftCard {
@@ -50,11 +50,10 @@ export async function readZip(file: Blob): Promise<Draft> {
   } catch {
     throw new ApiError('bad_set_json')
   }
-  if (set?.version !== 1 && set?.version !== 2) throw new ApiError('unsupported_version')
-  const old = set.version === 1
-  const languages: string[] = old ? [legacyLanguage(String(set.language ?? ''))] : set.languages
-  if (!Array.isArray(languages) || !languages.length) throw new ApiError('bad_languages')
-  const texts = (v: any): Texts => Object.fromEntries(languages.map((l) => [l, String((old ? v : v?.[l]) ?? '')]))
+  if (set?.version !== 2) throw new ApiError('unsupported_version')
+  const languages: string[] = set.languages
+  if (!Array.isArray(languages) || !languages.length || !languages.every(isLanguage)) throw new ApiError('bad_languages')
+  const texts = (v: any): Texts => Object.fromEntries(languages.map((l) => [l, String(v?.[l] ?? '')]))
   if (!Array.isArray(set.cards) || !set.cards.length) throw new ApiError('no_cards')
   return {
     languages,
@@ -118,7 +117,6 @@ export const renameLanguage = (d: Draft, old: string, lang: string) =>
   relabel(d, d.languages.map((l) => (l === old ? lang : l)), (l) => (l === lang ? old : l))
 
 export function checkDraft(d: Draft, maxCards: number): ApiError | null {
-  if (!d.languages.every(isLanguage)) return new ApiError('bad_languages')
   // The language only matters when there are several.
   const lacking = (t: Texts) => {
     const lang = d.languages.find((l) => !has(t, l))
@@ -209,19 +207,7 @@ function withStore<T>(mode: IDBTransactionMode, use: (s: IDBObjectStore) => IDBR
   })
 }
 
-/** Drafts kept by earlier versions of the editor have one language, and plain texts. */
-export function upgradeDraft(d: any): Draft | undefined {
-  if (!d || Array.isArray(d.languages)) return d
-  const { language, ...rest } = d
-  const lang = legacyLanguage(language)
-  return {
-    ...rest,
-    languages: [lang],
-    title: { [lang]: d.title },
-    description: { [lang]: d.description },
-    cards: d.cards.map((c: any) => ({ ...c, text: { [lang]: c.text } })),
-  }
-}
-
-export const loadDraft = () => withStore<unknown>('readonly', (s) => s.get('current')).then(upgradeDraft).catch(() => undefined)
-export const storeDraft = (d: Draft) => withStore('readwrite', (s) => s.put(d, 'current'))
+// Not 'current': v0.1.0 kept drafts of another shape there.
+const draftKey = 'draft'
+export const loadDraft = () => withStore<Draft | undefined>('readonly', (s) => s.get(draftKey)).catch(() => undefined)
+export const storeDraft = (d: Draft) => withStore('readwrite', (s) => s.put(d, draftKey))

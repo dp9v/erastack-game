@@ -30,7 +30,7 @@ must also be set to public on GitHub, and the name checked in trademark database
 | # | Change | Why | Size |
 |---|---|---|---|
 | 2.1 | A note on each card, shown after it is played | Players learn why the date is what it is. Changes the ZIP format, so old sets must keep working | M |
-| 2.2 | Sample sets with pictures, and more topics | The two samples are text only | M |
+| 2.2 | Sample sets with pictures, and more topics | The only sample is text only | M |
 | 2.3 | Search and filter public sets by language and topic | The list is not usable once there are many sets | S |
 | 2.4 | "Play now": join any waiting public room, or open one | Quicker for people who want to play with strangers | S |
 | 2.5 | Sound or vibration on your turn, which can be switched off | Without timers, people look away and miss their turn | S |

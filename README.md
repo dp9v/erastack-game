@@ -12,7 +12,7 @@ hand first wins. Bring your own card sets, play from any phone or computer, no a
 - English and Russian interface, and card sets in several languages: every player picks their own
 - Self-hosted: one `docker compose up -d`
 
-The design is described in [docs/PLAN.md](docs/PLAN.md). Two sets to try are in [samples/](samples).
+The design is described in [docs/PLAN.md](docs/PLAN.md). A set to try, in English and Russian, is in [samples/](samples).
 
 ## Host it
 

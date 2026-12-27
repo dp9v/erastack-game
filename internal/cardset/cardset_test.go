@@ -139,6 +139,25 @@ func TestRejects(t *testing.T) {
 	}
 }
 
+func TestSamplesHaveEveryLanguage(t *testing.T) {
+	files, _ := filepath.Glob("../../samples/*.zip")
+	if len(files) == 0 {
+		t.Fatal("no samples")
+	}
+	for _, name := range files {
+		data, err := os.ReadFile(name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		set, _, err := doImport(t, data, limits.Default())
+		if err != nil {
+			t.Errorf("%s: %v", name, err)
+		} else if len(set.Languages) != len(supported) {
+			t.Errorf("%s: only in %v", name, set.Languages)
+		}
+	}
+}
+
 func TestTranslationMustBeComplete(t *testing.T) {
 	const ok = `"title":{"en":"T","ru":"Т"},`
 	const cards = `"cards":[{"text":{"en":"A","ru":"А"},"date":{"year":1}}]`

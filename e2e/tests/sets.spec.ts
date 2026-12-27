@@ -85,6 +85,59 @@ test('a set is made, downloaded, reopened, published, approved and played', asyn
   await expect(guest.getByText(title)).toBeVisible()
 })
 
+test('cards are made and translated through an AI chat', async ({ page }) => {
+  await page.goto('/editor')
+  const tools = page.locator('.import')
+  await tools.getByText('Make cards with an AI chat').click()
+  await tools.getByLabel('Topic').fill('Space flight')
+  await tools.getByLabel('Number of cards').fill('3')
+  await expect(tools.getByRole('textbox', { name: 'Prompt' })).toHaveValue(/set of 3 cards[\s\S]*Topic: Space flight/)
+  await fitsWidth(page)
+  await tools.getByText('Make cards with an AI chat').click()
+
+  // The answer has text around the JSON, and one impossible date.
+  const card = (en: string, date: object) => ({ text: { en }, date })
+  const set = {
+    version: 2,
+    languages: ['en'],
+    title: { en: 'Space flight' },
+    cards: [card('Sputnik', { year: 1957, month: 10, day: 4 }), card('Broken', { year: 1960, month: 13 }), card('Moon', { year: 1969 })],
+  }
+  await tools.getByText('Import JSON', { exact: true }).click()
+  const paste = tools.locator('textarea:not([readonly])') // the prompts are read-only
+  await paste.fill('oops')
+  await expect(tools.getByRole('alert')).toContainText('No readable JSON')
+  await paste.fill('Here it is:\n```json\n' + JSON.stringify(set, null, 2) + '\n```')
+  await expect(tools.locator('.found li')).toHaveCount(3)
+  await expect(tools.locator('.found li').nth(1)).toContainText('Card 2: The date is not valid')
+  await expect(tools).toContainText('Check the dates')
+  await fitsWidth(page)
+  await tools.getByRole('button', { name: 'Import 2 cards' }).click()
+  await expect(page.locator('.edit-card')).toHaveCount(2)
+  await expect(page.getByLabel('Set name')).toHaveValue('Space flight')
+
+  // More cards from a file are added to the ones already there.
+  const more = Buffer.from(JSON.stringify([card('Station', { year: 1998 })]))
+  await tools.locator('input[type=file]').setInputFiles({ name: 'more.json', mimeType: 'application/json', buffer: more })
+  await tools.getByRole('button', { name: 'Import 1 card' }).click()
+  await expect(page.locator('.edit-card')).toHaveCount(3)
+
+  await tools.getByText('Translate the set with an AI chat').click()
+  await expect(tools.getByLabel('Translate to')).toHaveValue('ru')
+  const prompt = await tools.getByRole('textbox', { name: 'Prompt' }).inputValue()
+  const answer = JSON.parse(prompt.slice(prompt.indexOf('{\n')))
+  answer.title = 'Космос'
+  for (const c of answer.cards) c.text = `${c.text} по-русски`
+  await paste.fill(JSON.stringify(answer))
+  await expect(tools).toContainText('Русский: 3 cards translated')
+  await tools.getByRole('button', { name: 'Use this translation' }).click()
+  await expect(page.locator('.tabs').getByRole('button', { name: 'Русский', exact: true })).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByLabel('Set name')).toHaveValue('Космос')
+  await expect(page.locator('.edit-card').first().getByLabel('Event')).toHaveValue('Sputnik по-русски')
+  await expect(tools).toContainText('Everything is translated.')
+  await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download ZIP' }).click()])
+})
+
 test('texts typed under the wrong language are moved to the right one', async ({ page }) => {
   await page.goto('/editor')
   await page.getByLabel('Set name').fill('Космос')

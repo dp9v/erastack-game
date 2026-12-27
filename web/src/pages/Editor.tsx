@@ -24,6 +24,7 @@ import {
   type DraftCard,
 } from '../sets'
 import { ErrorNote, Field, LanguageTabs, useApp, useTask } from '../ui'
+import { ImportTools } from './Import'
 
 export function Editor() {
   const { t, i18n } = useTranslation()
@@ -149,6 +150,14 @@ export function Editor() {
           />
         </Field>
       </div>
+      <ImportTools
+        draft={draft}
+        lang={lang}
+        change={(d, l) => {
+          setDraft(d)
+          if (l) setPicked(l)
+        }}
+      />
       <h2>{t('cards', { count: draft.cards.length })}</h2>
       <ol className="edit-cards">
         {draft.cards.map((c, i) => (

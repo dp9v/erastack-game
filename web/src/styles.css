@@ -194,6 +194,14 @@ summary { cursor: pointer; font-weight: 600; min-height: 36px; }
 .save-bar { position: sticky; bottom: 0; display: flex; flex-wrap: wrap; gap: .6rem 1rem; align-items: center; padding: .8rem 0; margin-top: 1.5rem; background: var(--bg); border-top: 1px solid var(--line); }
 .save-bar .note { flex-basis: 100%; margin: 0; }
 
+.import summary { min-height: 44px; padding: .5rem 0; color: var(--main); }
+.import details { border-top: 1px solid var(--line); }
+.import details[open] { padding-bottom: 1rem; }
+.import p { margin: 0; }
+.import .row { margin: 0; }
+.code-text { font: .85rem/1.45 ui-monospace, monospace; }
+.found { max-height: 18rem; overflow-y: auto; margin: 0; padding: .6rem .9rem .6rem 2.6rem; border-radius: 10px; background: var(--panel); overflow-wrap: anywhere; }
+
 @media (max-width: 560px) {
   .logo span { display: none; }
   .top nav { gap: 0 1rem; }

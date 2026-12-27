@@ -9,6 +9,7 @@ hand first wins. Bring your own card sets, play from any phone or computer, no a
 
 - Private rooms with a code, or public rooms anyone can join
 - A card editor in the browser, and sets shared as ZIP files
+- Many cards at once from JSON, with ready prompts to have an AI chat write or translate them
 - English and Russian interface, and card sets in several languages: every player picks their own
 - Self-hosted: one `docker compose up -d`
 
@@ -60,6 +61,8 @@ my-set.zip
   card need a text in each of them. So does the `description`, if there is one.
 - `month`, `day` and `image` are optional. BC years are negative and there is no year 0.
 
+The editor can also import such JSON without a ZIP, or only its list of cards. Images are then added in the editor.
+
 ## Development
 
 Only Docker is needed.
@@ -72,7 +75,7 @@ scripts/test.sh                                        # all tests
 - [Run and test locally](docs/DEVELOPMENT.md)
 - [Make a release](docs/RELEASE.md): push a tag such as `v1.0.0`
 
-The coverage badges show the latest `master`. The frontend one counts only `dates.ts`, `languages.ts` and `sets.ts`, the unit-tested files.
+The coverage badges show the latest `master`. The frontend one counts only `dates.ts`, `import.ts`, `languages.ts` and `sets.ts`, the unit-tested files.
 
 ## License
 

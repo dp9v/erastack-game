@@ -88,6 +88,11 @@ A card has event text (required), a date (required) and an image (optional). A s
 - One editor for everyone. It runs in the browser and keeps the draft there, so nothing is stored on the
   server until a set owner saves it.
 - It can open a ZIP, edit it and download it again.
+- It imports cards from JSON, pasted or from a file, in the format of `set.json`. A preview shows what is wrong with
+  which card before anything changes, and such cards are left out. Cards are added to the set, or replace its cards.
+  Images are not part of the JSON.
+- It gives a prompt to copy into any AI chat that makes cards on a topic, and one that translates the set. The game
+  does not contact an AI service itself. A translation is matched to the cards by ID and never changes dates or images.
 
 **ZIP format**
 

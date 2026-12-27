@@ -262,8 +262,18 @@ docs/
 9. Administration: users, sets, the review queue and active rooms with their closing times.
 
 Every screen works on phones and computers. On a phone the timeline scrolls, and cards are placed by
-tapping a card and then a slot, with no dragging required. The visual design will be reworked later, so
-game logic stays separate from the look.
+tapping a card and then a slot, with no dragging required. Game logic stays separate from
+the look.
+
+**Visual design: an old map of discoveries**
+- Aged paper, dark green ink and sealing-wax red. Headings and dates are set in Alegreya, the rest in Golos Text.
+- The home page has one drawn scene: the horizon goes through the eras, and an old star chart fills the sky.
+  Working pages, such as the editor and administration, have the same colours but no pictures.
+- The timeline is a strip of a map, where every event is a star on a dotted route. A revealed card is coloured by its era.
+- A card without its own picture shows a clock face. It is added on screen only, and is never saved in a set.
+- Only a right move is animated: the card lands, its star flares up and the date is revealed. There is no animation
+  for people who asked their system for reduced motion.
+- All drawings are our own, in `web/src/assets`.
 
 ## 10. Milestones
 

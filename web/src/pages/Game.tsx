@@ -90,7 +90,8 @@ export function Game({ state, act, lang }: { state: RoomState; act: Act; lang: s
             return (
               <Fragment key={c.id}>
                 {slot(i)}
-                <div data-focus={fresh || undefined}>
+                <div className={`stop${fresh ? ' fresh' : ''}`} data-focus={fresh || undefined}>
+                  {fresh && <i className="burst" aria-hidden="true" />}
                   <EventCard text={c.text[lang]!} lang={lang} image={image(c.image)} date={c.date} mark={fresh ? 'good' : undefined} />
                 </div>
               </Fragment>

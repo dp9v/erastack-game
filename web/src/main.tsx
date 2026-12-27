@@ -1,5 +1,5 @@
 import '@fontsource-variable/golos-text'
-import '@fontsource-variable/unbounded'
+import '@fontsource-variable/alegreya'
 import './i18n'
 import './styles.css'
 import { StrictMode, useCallback, useEffect, useState } from 'react'

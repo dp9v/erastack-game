@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useState, type CSSProperties, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ApiError, type Config, type EventDate } from './api'
+import clock from './assets/clock.svg'
 import { formatDate, stratum } from './dates'
 import { languageName, pickLanguage, type Texts } from './languages'
 
@@ -97,7 +98,7 @@ export function EventCard(props: {
       onClick={onClick}
       aria-pressed={onClick ? !!selected : undefined}
     >
-      {image && <img src={image} alt="" draggable={false} />}
+      <img className={image ? undefined : 'stock'} src={image || clock} alt="" draggable={false} />
       <span className="card-text" lang={lang}>{text}</span>
       {date && <span className="card-date">{formatDate(date, i18n.language)}</span>}
     </Tag>

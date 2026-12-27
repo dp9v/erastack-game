@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router'
 import { api } from '../api'
+import scene from '../assets/scene.svg'
 import { languageNames } from '../languages'
 import { ErrorNote, useData, useText } from '../ui'
 
@@ -14,6 +15,7 @@ export function Home() {
   return (
     <main>
       <section className="hero">
+        <img className="scene" src={scene} alt="" />
         <div className="hero-inner">
           <h1>{t('home.title')}</h1>
           <p>{t('home.lead')}</p>
@@ -38,16 +40,9 @@ export function Home() {
                 spellCheck={false}
                 onChange={(e) => setCode(e.target.value)}
               />
-              <button>{t('home.join')}</button>
+              <button className="button">{t('home.join')}</button>
             </form>
           </div>
-        </div>
-        <div className="layers" aria-hidden="true">
-          {[8, 6, 4, 2].map((n) => (
-            <svg key={n} viewBox="0 0 1200 60" preserveAspectRatio="none" style={{ color: `var(--s${n})` }}>
-              <path fill="currentColor" d="M0 22Q150 -6 300 20T600 18T900 22T1200 14V60H0Z" />
-            </svg>
-          ))}
         </div>
       </section>
       <section className="page">

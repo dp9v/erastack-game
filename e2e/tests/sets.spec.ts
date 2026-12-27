@@ -66,6 +66,9 @@ test('a set is made, downloaded, reopened, published, approved and played', asyn
   const item = admin.locator('.review', { hasText: title })
   await item.getByRole('button', { name: 'Show cards' }).click()
   await expect(item.locator('.card')).toHaveCount(3)
+  // Cards without their own picture show the clock.
+  await expect(item.locator('.card img.stock')).toHaveCount(2)
+  await expect(item.locator('.card img.stock').first()).toHaveJSProperty('naturalWidth', 300)
   await item.getByRole('button', { name: 'Русский' }).click()
   await expect(item.locator('.card').nth(2)).toContainText('Третье')
   await fitsWidth(admin)

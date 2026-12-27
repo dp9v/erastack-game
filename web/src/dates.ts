@@ -28,7 +28,7 @@ export function monthNames(lang: string): string[] {
 
 const bounds = [-1_000_000, -3000, 0, 500, 1500, 1800, 1900, 1950, 2000]
 
-/** The layer of rock a revealed card is coloured by, 0 (deepest) to 9. */
+/** The era a revealed card is coloured by, 0 (oldest) to 9. */
 export const stratum = (d: EventDate) => bounds.filter((b) => d.year >= b).length
 
 const pad = (n: number) => String(n).padStart(2, '0')

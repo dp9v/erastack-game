@@ -35,7 +35,6 @@ must also be set to public on GitHub, and the name checked in trademark database
 | 2.4 | "Play now": join any waiting public room, or open one | Quicker for people who want to play with strangers | S |
 | 2.5 | Sound or vibration on your turn, which can be switched off | Without timers, people look away and miss their turn | S |
 | 2.6 | Practice alone | Useful for trying a set, and when no one is online | M |
-| 2.7 | Visual redesign | Already expected in PLAN.md. Best done after people have played | L |
 
 ## Stage 3: easier set making
 

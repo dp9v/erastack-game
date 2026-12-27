@@ -8,6 +8,7 @@ import {
   cardId,
   type CardImport,
   cardsPrompt,
+  eventsOf,
   parseImport,
   translated,
   type TranslationImport,
@@ -102,7 +103,7 @@ function MakeCards({ draft }: { draft: Draft }) {
           </label>
         ))}
       </fieldset>
-      {ready ? <Prompt text={cardsPrompt(topic, count, chosen)} /> : <p className="muted">{t('import.fillIn')}</p>}
+      {ready ? <Prompt text={cardsPrompt(topic, count, chosen, eventsOf(draft))} /> : <p className="muted">{t('import.fillIn')}</p>}
     </div>
   )
 }

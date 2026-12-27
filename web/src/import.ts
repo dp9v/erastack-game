@@ -143,7 +143,11 @@ export function applyTranslation(d: Draft, i: TranslationImport): Draft {
 const inEnglish = new Intl.DisplayNames(['en'], { type: 'language' })
 const describe = (l: string) => `${inEnglish.of(l)} ("${l}")`
 
-export function cardsPrompt(topic: string, count: number, languages: string[]): string {
+/** The events a set already has, each in the first language that has a text. */
+export const eventsOf = (d: Draft): string[] =>
+  d.cards.flatMap((c) => d.languages.map((l) => c.text[l]?.trim().replace(/\s+/g, ' ')).find(Boolean) ?? [])
+
+export function cardsPrompt(topic: string, count: number, languages: string[], existing: string[] = []): string {
   const texts = (what: string) => Object.fromEntries(languages.map((l) => [l, `<${what} in ${inEnglish.of(l)}>`]))
   const example = {
     version: 2,
@@ -173,7 +177,15 @@ Rules:
 - Spread the dates out, and avoid several events in the same year.
 - Write each event as one short sentence that is clear without other context, at most 100 characters.
 - Write every text in every language listed above, with the same meaning. A name has at most ${maxTitle} characters.
-- Do not add comments, sources or other fields.`
+- Do not add comments, sources or other fields.${
+    existing.length
+      ? `
+
+The set already has the events below. Do not repeat them, not even in other words or another language:
+
+${existing.map((e) => `- ${e}`).join('\n')}`
+      : ''
+  }`
 }
 
 /** The draft's texts that exist in one language and not in the other. */

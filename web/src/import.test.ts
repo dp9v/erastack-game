@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { applyCards, applyTranslation, cardId, type CardImport, cardsPrompt, parseImport, translated, type TranslationImport, translationPrompt } from './import'
+import { applyCards, applyTranslation, cardId, type CardImport, cardsPrompt, eventsOf, parseImport, translated, type TranslationImport, translationPrompt } from './import'
 import { type Draft, type DraftCard, emptyCard, emptyDraft, missing } from './sets'
 
 const card = (text: DraftCard['text'], more: Partial<DraftCard> = {}): DraftCard => ({ ...emptyCard(), text, year: '1969', ...more })
@@ -107,6 +107,13 @@ test('the answer to the translation prompt fills in the language', () => {
   expect(next).toContain(cardId(d.cards[1]!))
   expect(next).not.toContain(cardId(d.cards[0]!))
   expect(next).not.toContain('"title": ')
+})
+
+test('the prompt lists the events that the set already has', () => {
+  const d = { ...draft(card({ en: ' Moon\nlanding ', ru: 'Луна' }), emptyCard(), card({ en: '', ru: 'Спутник' })), languages: ['en', 'ru'] }
+  expect(eventsOf(d)).toEqual(['Moon landing', 'Спутник'])
+  expect(cardsPrompt('Space', 5, ['en'], eventsOf(d))).toMatch(/already has[^]*\n- Moon landing\n- Спутник$/)
+  expect(cardsPrompt('Space', 5, ['en'], eventsOf(emptyDraft('en')))).not.toContain('already has')
 })
 
 test('the example in the prompt is in the format that can be imported', () => {

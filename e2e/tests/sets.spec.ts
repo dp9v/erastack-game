@@ -122,6 +122,11 @@ test('cards are made and translated through an AI chat', async ({ page }) => {
   await tools.getByRole('button', { name: 'Import 1 card' }).click()
   await expect(page.locator('.edit-card')).toHaveCount(3)
 
+  // The next request for cards names the ones that are already there.
+  await tools.getByText('Make cards with an AI chat').click()
+  await expect(tools.getByRole('textbox', { name: 'Prompt' })).toHaveValue(/already has[\s\S]*- Sputnik\n- Moon\n- Station$/)
+  await tools.getByText('Make cards with an AI chat').click()
+
   await tools.getByText('Translate the set with an AI chat').click()
   await expect(tools.getByLabel('Translate to')).toHaveValue('ru')
   const prompt = await tools.getByRole('textbox', { name: 'Prompt' }).inputValue()

@@ -3,8 +3,9 @@ import { useTranslation } from 'react-i18next'
 import { Navigate } from 'react-router'
 import { api, type SetInfo } from '../api'
 import { calendar, clock } from '../dates'
+import { languageNames, pickLanguage } from '../languages'
 import { cardDate, download, readZip, type Draft, type DraftCard } from '../sets'
-import { ErrorNote, EventCard, Field, useApp, useData, useTask } from '../ui'
+import { ErrorNote, EventCard, Field, LanguageTabs, useApp, useData, useTask, useText } from '../ui'
 
 const tabs = { review: Review, sets: Sets, users: Users, rooms: Rooms }
 type Tab = keyof typeof tabs
@@ -47,18 +48,20 @@ function Review() {
 }
 
 function ReviewItem({ set, done }: { set: SetInfo; done: () => Promise<void> }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const [cards, setCards] = useState<Draft>()
+  const [picked, setPicked] = useState<string>()
+  const lang = picked ?? pickLanguage(set.languages, i18n.language)
   const [reason, setReason] = useState<string>()
   const { busy, error, run } = useTask()
   return (
     <li className="set review">
       <div>
-        <strong>{set.title}</strong>
+        <strong>{set.title[lang]}</strong>
         <span className="muted">
-          {[t('by', { name: set.owner }), t('cards', { count: set.cards }), set.language, set.public && t('admin.update')].filter(Boolean).join(' · ')}
+          {[t('by', { name: set.owner }), t('cards', { count: set.cards }), languageNames(set.languages), set.public && t('admin.update')].filter(Boolean).join(' · ')}
         </span>
-        {set.description && <span>{set.description}</span>}
+        {set.description[lang] && <span>{set.description[lang]}</span>}
       </div>
       <span className="actions">
         <button className="link" disabled={busy} onClick={() => run(async () => setCards(cards ? undefined : await readZip(await api.setZip(set.id, true))))}>
@@ -89,23 +92,27 @@ function ReviewItem({ set, done }: { set: SetInfo; done: () => Promise<void> }) 
         </form>
       )}
       {cards && (
-        <div className="preview wide">
-          {cards.cards.map((c) => (
-            <PreviewCard key={c.key} card={c} />
-          ))}
+        <div className="wide">
+          {set.languages.length > 1 && <LanguageTabs languages={set.languages} value={lang} onChange={setPicked} />}
+          <div className="preview">
+            {cards.cards.map((c) => (
+              <PreviewCard key={c.key} card={c} lang={lang} />
+            ))}
+          </div>
         </div>
       )}
     </li>
   )
 }
 
-function PreviewCard({ card }: { card: DraftCard }) {
+function PreviewCard({ card, lang }: { card: DraftCard; lang: string }) {
   const [url] = useState(() => card.image && URL.createObjectURL(card.image))
-  return <EventCard text={card.text} image={url} date={cardDate(card) ?? undefined} />
+  return <EventCard text={card.text[lang] ?? ''} lang={lang} image={url} date={cardDate(card) ?? undefined} />
 }
 
 function Sets() {
   const { t } = useTranslation()
+  const text = useText()
   const { data, error, reload } = useData(api.admin.sets)
   const task = useTask()
   return (
@@ -115,18 +122,18 @@ function Sets() {
         {data?.map((s) => (
           <li key={s.id}>
             <div>
-              <strong>{s.title}</strong>
+              <strong>{text(s, s.title)}</strong>
               <span className="muted">
                 {[t('by', { name: s.owner }), t('cards', { count: s.cards }), t(s.public ? 'sets.public' : 'sets.private')].join(' · ')}
               </span>
             </div>
             <span className="actions">
-              <button className="link" onClick={() => task.run(async () => download(await api.setZip(s.id), `${s.title}.zip`))}>
+              <button className="link" onClick={() => task.run(async () => download(await api.setZip(s.id), `${text(s, s.title)}.zip`))}>
                 {t('sets.download')}
               </button>
               <button
                 className="link danger"
-                onClick={() => confirm(t('sets.deleteSure', { title: s.title })) && task.run(() => api.deleteSet(s.id).then(reload))}
+                onClick={() => confirm(t('sets.deleteSure', { title: text(s, s.title) })) && task.run(() => api.deleteSet(s.id).then(reload))}
               >
                 {t('sets.delete')}
               </button>
@@ -188,6 +195,7 @@ function Users() {
 
 function Rooms() {
   const { t } = useTranslation()
+  const text = useText()
   const { data, error, reload } = useData(api.admin.rooms, 10_000)
   const task = useTask()
   return (
@@ -199,7 +207,7 @@ function Rooms() {
           <li key={r.code}>
             <div>
               <strong>
-                {r.code} {r.title}
+                {r.code} {text(r, r.title)}
               </strong>
               <span className="muted">
                 {[

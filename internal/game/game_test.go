@@ -10,7 +10,7 @@ import (
 
 func y(year int64) Date             { return Date{Year: year} }
 func ymd(year int64, m, d int) Date { return Date{year, m, d} }
-func card(id string, d Date) Card   { return Card{ID: id, Text: id, Date: d} }
+func card(id string, d Date) Card   { return Card{ID: id, Text: map[string]string{"en": id}, Date: d} }
 func timeline(dates ...Date) (t []Card) {
 	for i, d := range dates {
 		t = append(t, card(fmt.Sprint(i), d))

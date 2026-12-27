@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { strToU8, zipSync } from 'fflate'
 import { createRoom, fitsWidth, login, loginAdmin, newPage, png, unique } from './helpers'
 
 test('a set is made, downloaded, reopened, published, approved and played', async ({ page, browser, contextOptions, baseURL }) => {
@@ -30,6 +31,19 @@ test('a set is made, downloaded, reopened, published, approved and played', asyn
   await expect(third.locator('img')).toBeVisible()
   await fitsWidth(page)
 
+  // A second language has to be complete.
+  await page.getByRole('button', { name: 'Add Русский' }).click()
+  await expect(page.getByRole('button', { name: 'Русский · 4 missing' })).toBeVisible()
+  await expect(third).toContainText('Not translated. English: Third')
+  await page.getByLabel('Set name').fill(`${title} по-русски`)
+  for (const [i, text] of ['Первое', 'Второе'].entries()) await page.locator('.edit-card').nth(i).getByLabel('Event').fill(text)
+  await page.getByRole('button', { name: 'Download ZIP' }).click()
+  await expect(page.getByRole('alert')).toContainText('Card 3, Русский:')
+  await third.getByLabel('Event').fill('Третье')
+  await fitsWidth(page)
+  await page.getByRole('button', { name: 'English', exact: true }).click()
+  await expect(third.getByLabel('Event')).toHaveValue('Third')
+
   const [file] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download ZIP' }).click()])
   const path = await file.path()
   await page.getByRole('button', { name: 'New set' }).click()
@@ -53,6 +67,8 @@ test('a set is made, downloaded, reopened, published, approved and played', asyn
   const item = admin.locator('.review', { hasText: title })
   await item.getByRole('button', { name: 'Show cards' }).click()
   await expect(item.locator('.card')).toHaveCount(3)
+  await item.getByRole('button', { name: 'Русский' }).click()
+  await expect(item.locator('.card').nth(2)).toContainText('Третье')
   await fitsWidth(admin)
   await item.getByRole('button', { name: 'Reject…' }).click()
   await item.getByLabel('Reason').fill('Needs a description')
@@ -68,6 +84,28 @@ test('a set is made, downloaded, reopened, published, approved and played', asyn
   const guest = await newPage(browser, { ...contextOptions, baseURL })
   await createRoom(guest, { name: 'Guest', cards: 1, set: title })
   await expect(guest.getByText(title)).toBeVisible()
+})
+
+test('an old set in an unknown language can be played, and gets a language when edited', async ({ page }) => {
+  const set = { version: 1, title: 'Dějiny', language: 'Čeština', cards: [1, 2, 3].map((year) => ({ text: `Rok ${year}`, date: { year } })) }
+  const file = { name: 'x.zip', mimeType: 'application/zip', buffer: Buffer.from(zipSync({ 'set.json': strToU8(JSON.stringify(set)) })) }
+  await page.goto('/create')
+  await page.locator('input[type=file]').setInputFiles(file)
+  await expect(page.getByRole('radio', { name: /Dějiny.*Čeština/ })).toBeChecked()
+  await page.getByLabel('Maximum players').fill('2')
+  await page.getByLabel('Cards per player').fill('1')
+  await page.getByLabel('Your name').fill('Ann')
+  await page.getByRole('button', { name: 'Create room' }).click()
+  await expect(page.locator('.room-bar')).toContainText('Dějiny')
+
+  await page.goto('/editor')
+  await page.locator('.row input[type=file]').setInputFiles(file)
+  await expect(page.getByLabel('Set name')).toHaveValue('Dějiny')
+  await page.getByRole('button', { name: 'Download ZIP' }).click()
+  await expect(page.locator('.save-bar').getByRole('alert')).toContainText('Choose the language')
+  await page.getByLabel('These texts are in').selectOption('English')
+  await expect(page.getByLabel('Set name')).toHaveValue('Dějiny')
+  await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download ZIP' }).click()])
 })
 
 test('a broken upload is explained', async ({ page }) => {

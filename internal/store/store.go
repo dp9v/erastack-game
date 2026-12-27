@@ -267,22 +267,36 @@ func (s *Store) DeleteSession(tokenHash string) error {
 // always covers exactly what the administrator saw.
 
 type SetInfo struct {
-	ID            string     `json:"id"`
-	Owner         string     `json:"owner"`
-	OwnerID       string     `json:"-"`
-	Title         string     `json:"title"`
-	Description   string     `json:"description"`
-	Language      string     `json:"language"`
-	Cards         int        `json:"cards"`
-	CreatedAt     time.Time  `json:"createdAt"`
-	Public        bool       `json:"public"`
-	Pending       bool       `json:"pending"`
-	PublicCurrent bool       `json:"publicCurrent"`  // the public version is the newest one
-	PendingNewest bool       `json:"pendingCurrent"` // so is the one under review
-	RejectReason  string     `json:"rejectReason,omitempty"`
-	Rejected      bool       `json:"rejected"`
-	DeletesAt     *time.Time `json:"deletesAt,omitempty"`
-	VersionID     string     `json:"versionId"` // the version these details describe
+	ID            string        `json:"id"`
+	Owner         string        `json:"owner"`
+	OwnerID       string        `json:"-"`
+	Title         cardset.Texts `json:"title"`
+	Description   cardset.Texts `json:"description"`
+	Languages     []string      `json:"languages"`
+	Cards         int           `json:"cards"`
+	CreatedAt     time.Time     `json:"createdAt"`
+	Public        bool          `json:"public"`
+	Pending       bool          `json:"pending"`
+	PublicCurrent bool          `json:"publicCurrent"`  // the public version is the newest one
+	PendingNewest bool          `json:"pendingCurrent"` // so is the one under review
+	RejectReason  string        `json:"rejectReason,omitempty"`
+	Rejected      bool          `json:"rejected"`
+	DeletesAt     *time.Time    `json:"deletesAt,omitempty"`
+	VersionID     string        `json:"versionId"` // the version these details describe
+}
+
+// Name is the title in the main language.
+func (i *SetInfo) Name() string { return i.Title[i.Languages[0]] }
+
+// jsonColumn reads a column that holds JSON into v.
+type jsonColumn struct{ v any }
+
+func (c jsonColumn) Scan(src any) error {
+	text, ok := src.(string)
+	if !ok {
+		return fmt.Errorf("expected JSON text, got %T", src)
+	}
+	return json.Unmarshal([]byte(text), c.v)
 }
 
 type Which string
@@ -297,7 +311,7 @@ func (s *Store) query(which Which, where string, args ...any) ([]*SetInfo, error
 	rows, err := s.db.Query(`SELECT s.id, u.username, s.owner_id, s.created_at,
 		s.public_version IS NOT NULL, s.review_version IS NOT NULL,
 		s.public_version IS s.current_version, s.review_version IS s.current_version,
-		s.reject_reason, v.id, v.title, v.description, v.language, v.card_count
+		s.reject_reason, v.id, v.title, v.description, v.languages, v.card_count
 		FROM sets s JOIN users u ON u.id = s.owner_id JOIN versions v ON v.id = s.`+string(which)+`
 		WHERE `+where+` ORDER BY s.created_at DESC, s.id`, args...)
 	if err != nil {
@@ -310,7 +324,7 @@ func (s *Store) query(which Which, where string, args ...any) ([]*SetInfo, error
 		var created int64
 		var reason sql.NullString
 		if err := rows.Scan(&i.ID, &i.Owner, &i.OwnerID, &created, &i.Public, &i.Pending, &i.PublicCurrent, &i.PendingNewest,
-			&reason, &i.VersionID, &i.Title, &i.Description, &i.Language, &i.Cards); err != nil {
+			&reason, &i.VersionID, jsonColumn{&i.Title}, jsonColumn{&i.Description}, jsonColumn{&i.Languages}, &i.Cards); err != nil {
 			return nil, err
 		}
 		i.CreatedAt = time.Unix(created, 0).UTC()
@@ -347,9 +361,8 @@ func (s *Store) Set(id string, which Which) (*SetInfo, error) {
 // Load reads a version's cards and the directory holding its images.
 func (s *Store) Load(versionID string) (*cardset.Set, string, error) {
 	var set cardset.Set
-	var cards string
-	err := s.db.QueryRow("SELECT title, description, language, cards FROM versions WHERE id = ?", versionID).
-		Scan(&set.Title, &set.Description, &set.Language, &cards)
+	err := s.db.QueryRow("SELECT title, description, languages, cards FROM versions WHERE id = ?", versionID).
+		Scan(jsonColumn{&set.Title}, jsonColumn{&set.Description}, jsonColumn{&set.Languages}, jsonColumn{&set.Cards})
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, "", ErrNotFound
 	}
@@ -357,18 +370,22 @@ func (s *Store) Load(versionID string) (*cardset.Set, string, error) {
 		return nil, "", err
 	}
 	set.Version = cardset.FormatVersion
-	return &set, s.versionDir(versionID), json.Unmarshal([]byte(cards), &set.Cards)
+	return &set, s.versionDir(versionID), nil
 }
 
 func (s *Store) versionDir(id string) string { return filepath.Join(s.dir, "sets", id) }
 
 func insertVersion(tx *sql.Tx, id, setID string, set *cardset.Set, now time.Time) error {
-	cards, err := json.Marshal(set.Cards)
-	if err != nil {
-		return err
+	var columns [4]string
+	for i, v := range []any{set.Title, set.Description, set.Languages, set.Cards} {
+		text, err := json.Marshal(v)
+		if err != nil {
+			return err
+		}
+		columns[i] = string(text)
 	}
-	_, err = tx.Exec(`INSERT INTO versions (id, set_id, title, description, language, card_count, cards, created_at)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?)`, id, setID, set.Title, set.Description, set.Language, len(set.Cards), cards, now.Unix())
+	_, err := tx.Exec(`INSERT INTO versions (id, set_id, title, description, languages, card_count, cards, created_at)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?)`, id, setID, columns[0], columns[1], columns[2], len(set.Cards), columns[3], now.Unix())
 	return err
 }
 

@@ -2,17 +2,25 @@ import { createContext, useCallback, useContext, useEffect, useState, type CSSPr
 import { useTranslation } from 'react-i18next'
 import { ApiError, type Config, type EventDate } from './api'
 import { formatDate, stratum } from './dates'
+import { isLanguage, languageName, pickLanguage, type Texts } from './languages'
 
 export const AppContext = createContext<{ config: Config; reload: () => Promise<void> }>(null!)
 export const useApp = () => useContext(AppContext)
+
+/** Picks the text of a set or room in the language of the interface. */
+export function useText() {
+  const { i18n } = useTranslation()
+  return (from: { languages: string[] }, texts: Texts) => texts[pickLanguage(from.languages, i18n.language)] ?? ''
+}
 
 export function ErrorNote({ error }: { error?: unknown }) {
   const { t } = useTranslation()
   if (!error) return null
   const e = error instanceof ApiError ? error : new ApiError('server_error')
+  const where = [e.card > 0 && t('errors.card', { n: e.card }), e.language && languageName(e.language)].filter(Boolean).join(', ')
   return (
     <p className="note error" role="alert">
-      {e.card > 0 && t('errors.card', { n: e.card }) + ' '}
+      {where && `${where}: `}
       {t(`errors.${e.code}`, { defaultValue: t('errors.server_error') })}
     </p>
   )
@@ -70,6 +78,7 @@ export function Field({ label, hint, children }: { label: string; hint?: ReactNo
 
 export function EventCard(props: {
   text: string
+  lang: string
   image?: string
   date?: EventDate
   selected?: boolean
@@ -77,7 +86,7 @@ export function EventCard(props: {
   onClick?: () => void
 }) {
   const { i18n } = useTranslation()
-  const { text, image, date, selected, mark, onClick } = props
+  const { text, lang, image, date, selected, mark, onClick } = props
   const Tag = onClick ? 'button' : 'div'
   // Only revealed cards get a colour: it would give the era away.
   const style = date && ({ '--layer': `var(--s${stratum(date)})` } as CSSProperties)
@@ -89,8 +98,22 @@ export function EventCard(props: {
       aria-pressed={onClick ? !!selected : undefined}
     >
       {image && <img src={image} alt="" draggable={false} />}
-      <span className="card-text">{text}</span>
+      <span className="card-text" lang={isLanguage(lang) ? lang : undefined}>{text}</span>
       {date && <span className="card-date">{formatDate(date, i18n.language)}</span>}
     </Tag>
+  )
+}
+
+/** Buttons to switch between the languages of a set. */
+export function LanguageTabs(props: { languages: string[]; value: string; onChange: (l: string) => void; note?: (l: string) => string | false }) {
+  const { t } = useTranslation()
+  return (
+    <div className="tabs" role="group" aria-label={t('cardLanguage')}>
+      {props.languages.map((l) => (
+        <button key={l} type="button" aria-pressed={l === props.value} onClick={() => props.onChange(l)}>
+          {[languageName(l) || t('unknownLanguage'), props.note?.(l)].filter(Boolean).join(' · ')}
+        </button>
+      ))}
+    </div>
   )
 }

@@ -3,27 +3,34 @@ import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router'
 import { api, ApiError } from '../api'
 import { formatDate, monthNames } from '../dates'
+import { isLanguage, languageName, languages, pickLanguage } from '../languages'
 import {
+  addLanguage,
   cardDate,
   checkDraft,
   download,
   emptyCard,
   emptyDraft,
+  isUsed,
   loadDraft,
+  missing,
   readZip,
+  removeLanguage,
+  renameLanguage,
   shrinkImage,
   storeDraft,
   writeZip,
   type Draft,
   type DraftCard,
 } from '../sets'
-import { ErrorNote, Field, useApp, useTask } from '../ui'
+import { ErrorNote, Field, LanguageTabs, useApp, useTask } from '../ui'
 
 export function Editor() {
   const { t, i18n } = useTranslation()
   const { config } = useApp()
   const navigate = useNavigate()
   const [draft, setDraft] = useState<Draft>()
+  const [picked, setPicked] = useState<string>()
   const [unsaved, setUnsaved] = useState<unknown>()
   const { busy, error, run } = useTask()
 
@@ -47,8 +54,9 @@ export function Editor() {
   const change = (part: Partial<Draft>) => setDraft({ ...draft, ...part })
   const changeCard = (key: string, part: Partial<DraftCard>) =>
     setDraft((d) => d && { ...d, cards: d.cards.map((c) => (c.key === key ? { ...c, ...part } : c)) })
-  const used = draft.title || draft.cards.some((c) => c.text)
-  const replace = (d: Draft) => (!used || confirm(t('editor.replaceSure'))) && setDraft(d)
+  const lang = pickLanguage(draft.languages, picked ?? null, i18n.language)
+  const free = languages.filter((l) => !draft.languages.includes(l))
+  const replace = (d: Draft) => (!isUsed(draft) || confirm(t('editor.replaceSure'))) && setDraft(d)
 
   const pack = async () => {
     const problem = checkDraft(draft, config.limits.cards)
@@ -80,15 +88,67 @@ export function Editor() {
         </label>
       </div>
       {draft.setId && <p className="note">{t('editor.editingSaved')}</p>}
+      <h2>{t('editor.languages')}</h2>
+      <p className="muted">{t('editor.languagesHint')}</p>
+      <LanguageTabs
+        languages={draft.languages}
+        value={lang}
+        onChange={setPicked}
+        note={(l) => draft.languages.length > 1 && missing(draft, l) > 0 && t('editor.missing', { count: missing(draft, l) })}
+      />
+      {!isLanguage(lang) && <p className="note error">{t('editor.chooseLanguage')}</p>}
+      <div className="row">
+        {free.length > 0 && (
+          <label className="inline">
+            {t('editor.textsAreIn')}
+            <select
+              value={lang}
+              onChange={(e) => {
+                setDraft(renameLanguage(draft, lang, e.target.value))
+                setPicked(e.target.value)
+              }}
+            >
+              {[lang, ...free].map((l) => (
+                <option key={l} value={l} disabled={!isLanguage(l)}>
+                  {languageName(l) || t('unknownLanguage')}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        {isLanguage(lang) &&
+          free.map((l) => (
+            <button
+              key={l}
+              className="button quiet"
+              onClick={() => {
+                setDraft(addLanguage(draft, l))
+                setPicked(l)
+              }}
+            >
+              {t('editor.addLanguage', { language: languageName(l) })}
+            </button>
+          ))}
+        {draft.languages.length > 1 && (
+          <button
+            className="link danger"
+            onClick={() => confirm(t('editor.removeLanguageSure', { language: languageName(lang) })) && setDraft(removeLanguage(draft, lang))}
+          >
+            {t('editor.removeLanguage', { language: languageName(lang) })}
+          </button>
+        )}
+      </div>
       <div className="stack set-fields">
         <Field label={t('editor.name')}>
-          <input value={draft.title} maxLength={100} onChange={(e) => change({ title: e.target.value })} />
+          <input value={draft.title[lang] ?? ''} maxLength={100} onChange={(e) => change({ title: { ...draft.title, [lang]: e.target.value } })} />
         </Field>
         <Field label={t('editor.description')}>
-          <textarea value={draft.description} maxLength={1000} rows={2} onChange={(e) => change({ description: e.target.value })} />
-        </Field>
-        <Field label={t('editor.language')}>
-          <input value={draft.language} maxLength={35} onChange={(e) => change({ language: e.target.value })} />
+          <textarea
+            value={draft.description[lang] ?? ''}
+            maxLength={1000}
+            rows={2}
+            onChange={(e) => change({ description: { ...draft.description, [lang]: e.target.value } })}
+          />
         </Field>
       </div>
       <h2>{t('cards', { count: draft.cards.length })}</h2>
@@ -98,6 +158,8 @@ export function Editor() {
             key={c.key}
             n={i + 1}
             card={c}
+            lang={lang}
+            original={draft.languages.find((l) => l !== lang && c.text[l]?.trim())}
             change={(part) => changeCard(c.key, part)}
             remove={() => change({ cards: draft.cards.filter((x) => x !== c) })}
           />
@@ -112,7 +174,7 @@ export function Editor() {
       </button>
       <div className="save-bar">
         <ErrorNote error={error ?? unsaved} />
-        <button className="button" disabled={busy} onClick={() => run(async () => download(await pack(), `${draft.title}.zip`))}>
+        <button className="button" disabled={busy} onClick={() => run(async () => download(await pack(), `${draft.title[lang]}.zip`))}>
           {t('editor.download')}
         </button>
         {config.user ? (
@@ -137,6 +199,8 @@ export function Editor() {
   )
 }
 
+const isWritten = (c: DraftCard) => Object.values(c.text).some((x) => x.trim())
+
 function usePreview(blob?: Blob) {
   const [url, setUrl] = useState<string>()
   useEffect(() => {
@@ -148,11 +212,20 @@ function usePreview(blob?: Blob) {
   return url
 }
 
-function CardEditor(props: { n: number; card: DraftCard; change: (part: Partial<DraftCard>) => void; remove: () => void }) {
+function CardEditor(props: {
+  n: number
+  card: DraftCard
+  lang: string
+  /** Another language that has this text, shown to translate from. */
+  original?: string
+  change: (part: Partial<DraftCard>) => void
+  remove: () => void
+}) {
   const { t, i18n } = useTranslation()
-  const { n, card, change, remove } = props
+  const { n, card, lang, original, change, remove } = props
+  const text = card.text[lang] ?? ''
   const preview = usePreview(card.image)
-  const fresh = useRef(!card.text && n > 1)
+  const fresh = useRef(!isWritten(card) && n > 1)
   const { busy, error, run } = useTask()
   const date = cardDate(card)
   return (
@@ -162,12 +235,19 @@ function CardEditor(props: { n: number; card: DraftCard; change: (part: Partial<
         <textarea
           aria-label={t('editor.event')}
           placeholder={t('editor.event')}
-          value={card.text}
+          value={text}
+          lang={isLanguage(lang) ? lang : undefined}
           maxLength={300}
           rows={2}
           autoFocus={fresh.current}
-          onChange={(e) => change({ text: e.target.value })}
+          onChange={(e) => change({ text: { ...card.text, [lang]: e.target.value } })}
         />
+        {original && (
+          <small className="muted">
+            {!text.trim() && <strong className="bad-text">{t('editor.untranslated')} </strong>}
+            {languageName(original)}: <span lang={original}>{card.text[original]}</span>
+          </small>
+        )}
         <div className="date-row">
           <input
             className="year"

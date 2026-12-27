@@ -185,13 +185,13 @@ func wrap(h handler) http.Handler {
 		if err == nil {
 			return
 		}
-		status, code, card := 500, "server_error", 0
+		status, code, card, lang := 500, "server_error", 0, ""
 		var ae *apiError
 		var ce *cardset.Error
 		if errors.As(err, &ae) {
 			status, code = ae.status, ae.code
 		} else if errors.As(err, &ce) {
-			status, code, card = 400, ce.Code, ce.Card
+			status, code, card, lang = 400, ce.Code, ce.Card, ce.Language
 		} else {
 			for e, st := range statuses {
 				if errors.Is(err, e) {
@@ -205,9 +205,10 @@ func wrap(h handler) http.Handler {
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(status)
 		json.NewEncoder(w).Encode(struct {
-			Error string `json:"error"`
-			Card  int    `json:"card,omitempty"`
-		}{code, card})
+			Error    string `json:"error"`
+			Card     int    `json:"card,omitempty"`
+			Language string `json:"language,omitempty"`
+		}{code, card, lang})
 	})
 }
 

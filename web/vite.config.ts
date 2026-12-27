@@ -8,7 +8,7 @@ export default defineConfig({
     include: ['src/**/*.test.ts'],
     coverage: {
       // Pages are covered by the end-to-end tests.
-      include: ['src/dates.ts', 'src/sets.ts'],
+      include: ['src/dates.ts', 'src/languages.ts', 'src/sets.ts'],
       reporter: ['text', 'json-summary'],
       thresholds: { statements: 80, branches: 80 },
     },

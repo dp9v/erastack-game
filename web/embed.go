@@ -1,4 +1,5 @@
-// Package web holds the built frontend.
+// Package web holds the built frontend, and the languages it shares with the
+// server.
 package web
 
 import "embed"
@@ -7,3 +8,9 @@ import "embed"
 //
 //go:embed all:dist
 var Dist embed.FS
+
+// Languages is a JSON object with the code and name of every language of the
+// interface. Card sets can use the same ones.
+//
+//go:embed src/languages.json
+var Languages []byte

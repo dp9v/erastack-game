@@ -14,6 +14,7 @@ RUN go mod download
 COPY cmd/ cmd/
 COPY internal/ internal/
 COPY web/embed.go web/
+COPY web/src/languages.json web/src/
 COPY --from=web /web/dist web/dist
 ARG TARGETOS TARGETARCH
 RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -ldflags="-s -w" -o /erastack ./cmd/server

@@ -2,6 +2,7 @@ package store
 
 import (
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"testing"
@@ -50,7 +51,7 @@ func (f *fixture) images() string {
 }
 
 func deck(title string) *cardset.Set {
-	return &cardset.Set{Title: title, Cards: []cardset.Card{{Text: "A", Date: game.Date{Year: 1}, Image: "0.jpg"}}}
+	return &cardset.Set{Languages: []string{"en"}, Title: cardset.Texts{"en": title}, Cards: []cardset.Card{{Text: cardset.Texts{"en": "A"}, Date: game.Date{Year: 1}, Image: "0.jpg"}}}
 }
 
 func (f *fixture) create() string {
@@ -72,7 +73,7 @@ func (f *fixture) title(id string, w Which) string {
 		return "-"
 	}
 	f.ok(err)
-	return i.Title
+	return i.Name()
 }
 
 func TestPublishingKeepsOldVersionUntilApproval(t *testing.T) {
@@ -192,5 +193,47 @@ func TestReopenRemovesOrphans(t *testing.T) {
 	f.Store = s
 	if f.dirs() != 1 || f.title(id, Current) != "one" {
 		t.Error("the set must survive, the orphan must not")
+	}
+}
+
+func TestMigrationKeepsOldSets(t *testing.T) {
+	f := setup(t)
+	// Take the database back to the first version, with sets as it stored them.
+	first, err := migrations.ReadFile("migrations/001_init.sql")
+	f.ok(err)
+	for _, table := range []string{"versions", "sets", "sessions", "identities", "users"} {
+		_, err := f.db.Exec("DROP TABLE " + table)
+		f.ok(err)
+	}
+	_, err = f.db.Exec(string(first) + `
+		PRAGMA user_version = 1;
+		INSERT INTO users VALUES ('u', 'Ann', '', 0, 0, 0);`)
+	f.ok(err)
+	cards := `[{"text":"It's \"A\"","date":{"year":-66000000}},{"text":"Б","date":{"year":1969,"month":7,"day":20},"image":"0.jpg"}`
+	for i := range 10 {
+		cards += fmt.Sprintf(`,{"text":"%d","date":{"year":%d}}`, i, i+1)
+	}
+	cards += "]"
+	labels := map[string]string{"en": "en", "Русский": "ru", "ru-RU": "ru", "Čeština": "Čeština", "": "und"}
+	for label := range labels {
+		_, err := f.db.Exec("INSERT INTO sets VALUES (?1, 'u', 0, ?1, NULL, NULL, NULL)", "s"+label)
+		f.ok(err)
+		_, err = f.db.Exec("INSERT INTO versions VALUES (?1, ?1, 'T', '', ?2, 12, ?3, 0)", "s"+label, label, cards)
+		f.ok(err)
+	}
+	f.ok(f.migrate())
+
+	for label, lang := range labels {
+		info, err := f.Set("s"+label, Current)
+		f.ok(err)
+		set, _, err := f.Load("s" + label)
+		f.ok(err)
+		if info.Name() != "T" || len(info.Description) != 0 || info.Languages[0] != lang || len(set.Cards) != 12 {
+			t.Fatalf("%q: got %+v %+v", label, info, set)
+		}
+		a, b, last := set.Cards[0], set.Cards[1], set.Cards[11]
+		if a.Text[lang] != `It's "A"` || a.Date.Year != -66000000 || b.Text[lang] != "Б" || b.Date.Day != 20 || b.Image != "0.jpg" || last.Text[lang] != "9" {
+			t.Errorf("%q: got %+v", label, set.Cards)
+		}
 	}
 }

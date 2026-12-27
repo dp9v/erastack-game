@@ -18,9 +18,9 @@ import (
 var now = time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
 
 func deck(n int) *cardset.Set {
-	s := &cardset.Set{Title: "T"}
+	s := &cardset.Set{Languages: []string{"en"}, Title: cardset.Texts{"en": "T"}}
 	for i := range n {
-		s.Cards = append(s.Cards, cardset.Card{Text: fmt.Sprintf("event%d", i), Date: game.Date{Year: int64(7000 + i)}, Image: "0.jpg"})
+		s.Cards = append(s.Cards, cardset.Card{Text: cardset.Texts{"en": fmt.Sprintf("event%d", i)}, Date: game.Date{Year: int64(7000 + i)}, Image: "0.jpg"})
 	}
 	return s
 }

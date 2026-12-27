@@ -147,7 +147,7 @@ func (s *Server) deleteSet(w http.ResponseWriter, r *http.Request, u *store.User
 	}
 	err = s.store.DeleteSet(set.ID)
 	if set.OwnerID != u.ID {
-		err = logAdmin(u, err, "set deleted", "set", set.ID, "title", set.Title)
+		err = logAdmin(u, err, "set deleted", "set", set.ID, "title", set.Name())
 	}
 	return reply(w, err)
 }
@@ -176,6 +176,6 @@ func (s *Server) downloadSet(w http.ResponseWriter, r *http.Request, u *store.Us
 		return err
 	}
 	w.Header().Set("Content-Type", "application/zip")
-	w.Header().Set("Content-Disposition", mime.FormatMediaType("attachment", map[string]string{"filename": info.Title + ".zip"}))
+	w.Header().Set("Content-Disposition", mime.FormatMediaType("attachment", map[string]string{"filename": info.Name() + ".zip"}))
 	return cardset.Export(w, set, dir)
 }

@@ -66,6 +66,30 @@ test('strangers find a public room on the home page', async ({ page: ann, browse
   await fitsWidth(bob)
 })
 
+test('players see the same cards in different languages', async ({ page: ann, browser, contextOptions, baseURL }) => {
+  const room = await createRoom(ann, { name: 'Ann', cards: 2, russian: 'Набор' })
+  const bob = await newPage(browser, { ...contextOptions, baseURL })
+  await joinRoom(bob, room, 'Bob')
+  await ann.getByRole('button', { name: 'Start the game' }).click()
+  await expect(ann.locator('.rail .card')).toHaveText(/Event/)
+  const years = (texts: string[]) => texts.map((x) => x.match(/\d+/)![0])
+  const hand = years(await bob.locator('.hand .card').allInnerTexts())
+
+  await bob.getByLabel('Card language').selectOption('Русский')
+  await expect(bob.locator('.rail .card')).toHaveText(/Событие/)
+  await expect(bob.locator('.room-bar')).toContainText('Набор')
+  expect(years(await bob.locator('.hand .card').allInnerTexts())).toEqual(hand)
+  await expect(bob.getByText('Past moves')).toBeVisible() // the interface stays in English
+  await expect(ann.locator('.rail .card')).toHaveText(/Event/)
+  await fitsWidth(bob)
+
+  // The choice is kept, and the interface language is only the first guess.
+  await bob.reload()
+  await expect(bob.locator('.rail .card')).toHaveText(/Событие/)
+  await ann.getByRole('button', { name: 'Русский' }).click()
+  await expect(ann.locator('.rail .card')).toHaveText(/Событие/)
+})
+
 test('unknown rooms and other languages', async ({ page }) => {
   await page.goto('/room/ZZZZZZ')
   await expect(page.getByRole('heading', { name: 'This room is closed' })).toBeVisible()

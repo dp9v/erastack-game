@@ -270,7 +270,7 @@ func TestPublishAndPlay(t *testing.T) {
 	guest.call("POST", roomPath(twoPlayers, made.ID), nil, 404, nil)
 	var queue []store.SetInfo
 	admin.call("GET", "/api/admin/review", nil, 200, &queue)
-	if len(queue) != 1 || queue[0].Title != "One" {
+	if len(queue) != 1 || queue[0].Name() != "One" {
 		t.Fatalf("got %+v", queue)
 	}
 	var data []byte

@@ -19,14 +19,18 @@ export function png(): Buffer {
   return Buffer.concat([Buffer.from('\x89PNG\r\n\x1a\n', 'latin1'), chunk('IHDR', head), chunk('IDAT', deflateSync(rows)), chunk('IEND', Buffer.alloc(0))])
 }
 
-/** Cards named "Event <year>", so that a test knows the right place. */
-export function zipFile(title: string, count: number) {
+/**
+ * Cards named "Event <year>", so that a test knows the right place. With a Russian title
+ * the set has both languages, else it is in the older format with one.
+ */
+export function zipFile(title: string, count: number, russian = '') {
   const cards = Array.from({ length: count }, (_, i) => ({
-    text: `Event ${1000 + i * 10}`,
+    text: russian ? { en: `Event ${1000 + i * 10}`, ru: `Событие ${1000 + i * 10}` } : `Event ${1000 + i * 10}`,
     date: { year: 1000 + i * 10 },
     image: 'images/a.png',
   }))
-  const zip = zipSync({ 'set.json': strToU8(JSON.stringify({ version: 1, title, language: 'en', cards })), 'images/a.png': png() })
+  const set = russian ? { version: 2, languages: ['en', 'ru'], title: { en: title, ru: russian }, cards } : { version: 1, title, language: 'en', cards }
+  const zip = zipSync({ 'set.json': strToU8(JSON.stringify(set)), 'images/a.png': png() })
   return { name: 'set.zip', mimeType: 'application/zip', buffer: Buffer.from(zip) }
 }
 
@@ -36,10 +40,10 @@ export async function newPage(browser: Browser, options: BrowserContextOptions) 
   return (await browser.newContext(options)).newPage()
 }
 
-export async function createRoom(page: Page, o: { name: string; cards: number; set?: string; count?: number; open?: boolean }) {
+export async function createRoom(page: Page, o: { name: string; cards: number; set?: string; count?: number; open?: boolean; russian?: string }) {
   await page.goto('/create')
   if (o.set) await page.getByRole('radio', { name: o.set }).check()
-  else await page.locator('input[type=file]').setInputFiles(zipFile('Uploaded set', o.count ?? 12))
+  else await page.locator('input[type=file]').setInputFiles(zipFile('Uploaded set', o.count ?? 12, o.russian))
   await page.getByLabel('Maximum players').fill('2')
   await page.getByLabel('Cards per player').fill(String(o.cards))
   if (o.open) await page.getByRole('radio', { name: /^Public/ }).check()

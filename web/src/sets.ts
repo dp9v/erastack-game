@@ -36,6 +36,21 @@ export const emptyDraft = (language: string): Draft => ({ languages: [language],
 
 const types: Record<string, string> = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp' }
 
+const readTexts = (v: any, languages: string[]): Texts => Object.fromEntries(languages.map((l) => [l, String(v?.[l] ?? '')]))
+
+/** Reads a card of a set.json without its picture. Whatever is wrong with it is left for the editor to show. */
+export function toDraftCard(c: any, languages: string[]): DraftCard {
+  const year = Number(c?.date?.year) || 0
+  return {
+    ...emptyCard(),
+    text: readTexts(c?.text, languages),
+    year: year ? String(Math.abs(year)) : '',
+    bc: year < 0,
+    month: Number(c?.date?.month) || 0,
+    day: c?.date?.day ? String(c.date.day) : '',
+  }
+}
+
 export async function readZip(file: Blob): Promise<Draft> {
   let files: Record<string, Uint8Array<ArrayBuffer>>
   let set: any // not checked yet
@@ -53,22 +68,15 @@ export async function readZip(file: Blob): Promise<Draft> {
   if (set?.version !== 2) throw new ApiError('unsupported_version')
   const languages: string[] = set.languages
   if (!Array.isArray(languages) || !languages.length || !languages.every(isLanguage)) throw new ApiError('bad_languages')
-  const texts = (v: any): Texts => Object.fromEntries(languages.map((l) => [l, String(v?.[l] ?? '')]))
   if (!Array.isArray(set.cards) || !set.cards.length) throw new ApiError('no_cards')
   return {
     languages,
-    title: texts(set.title),
-    description: texts(set.description),
+    title: readTexts(set.title, languages),
+    description: readTexts(set.description, languages),
     cards: set.cards.map((c: any) => {
       const image = c?.image ? files[c.image] : undefined
-      const year = Number(c?.date?.year) || 0
       return {
-        ...emptyCard(),
-        text: texts(c?.text),
-        year: year ? String(Math.abs(year)) : '',
-        bc: year < 0,
-        month: Number(c?.date?.month) || 0,
-        day: c?.date?.day ? String(c.date.day) : '',
+        ...toDraftCard(c, languages),
         image: image && new Blob([image], { type: types[c.image!.split('.').pop()!.toLowerCase()] ?? '' }),
       }
     }),
@@ -82,7 +90,10 @@ export function cardDate(c: DraftCard): EventDate | null {
   const year = c.bc ? -abs : abs
   if (!abs || year > 9999 || year < -20e9) return null
   const date: EventDate = { year }
-  if (c.month) date.month = c.month
+  if (c.month) {
+    if (!Number.isInteger(c.month) || c.month < 1 || c.month > 12) return null
+    date.month = c.month
+  }
   const day = c.day.trim()
   if (day) {
     if (!c.month || !/^\d{1,2}$/.test(day)) return null
@@ -110,8 +121,9 @@ function relabel(d: Draft, languages: string[], from: (lang: string) => string):
   return { ...d, languages, title: texts(d.title), description: texts(d.description), cards: d.cards.map((c) => ({ ...c, text: texts(c.text) })) }
 }
 
-export const addLanguage = (d: Draft, lang: string) => relabel(d, [...d.languages, lang], (l) => l)
-export const removeLanguage = (d: Draft, lang: string) => relabel(d, d.languages.filter((l) => l !== lang), (l) => l)
+export const setLanguages = (d: Draft, languages: string[]) => relabel(d, languages, (l) => l)
+export const addLanguage = (d: Draft, lang: string) => setLanguages(d, [...d.languages, lang])
+export const removeLanguage = (d: Draft, lang: string) => setLanguages(d, d.languages.filter((l) => l !== lang))
 /** Says that the texts of one language are really in another. */
 export const renameLanguage = (d: Draft, old: string, lang: string) =>
   relabel(d, d.languages.map((l) => (l === old ? lang : l)), (l) => (l === lang ? old : l))

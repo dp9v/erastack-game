@@ -91,8 +91,8 @@ A card has event text (required), a date (required) and an image (optional). A s
 - It imports cards from JSON, pasted or from a file, in the format of `set.json`. A preview shows what is wrong with
   which card before anything changes, and such cards are left out. Cards are added to the set, or replace its cards.
   Images are not part of the JSON.
-- It gives a prompt to copy into any AI chat that makes cards on a topic, without repeating the ones
-  the set already has, and one that translates the set. The game
+- It gives prompts to copy into any AI chat: one makes cards on a topic without repeating the ones the set already has,
+  one turns the user's own list of events into cards without changing its dates, and one translates the set. The game
   does not contact an AI service itself. A translation is matched to the cards by ID and never changes dates or images.
 
 **ZIP format**

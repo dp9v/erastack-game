@@ -9,6 +9,7 @@ import {
   type CardImport,
   cardsPrompt,
   eventsOf,
+  formatPrompt,
   parseImport,
   translated,
   type TranslationImport,
@@ -32,6 +33,10 @@ export function ImportTools(props: Props) {
       <details>
         <summary>{t('import.make')}</summary>
         <MakeCards draft={props.draft} />
+      </details>
+      <details>
+        <summary>{t('import.format')}</summary>
+        <FormatList draft={props.draft} />
       </details>
       {isUsed(props.draft) && (
         <details>
@@ -74,6 +79,46 @@ function Prompt({ text }: { text: string }) {
   )
 }
 
+function LanguageChoice({ chosen, change }: { chosen: string[]; change: (l: string[]) => void }) {
+  const { t } = useTranslation()
+  return (
+    <fieldset>
+      <legend>{t('import.languages')}</legend>
+      {languages.map((l) => (
+        <label key={l} className="check">
+          <input
+            type="checkbox"
+            checked={chosen.includes(l)}
+            onChange={(e) => change(e.target.checked ? [...chosen, l] : chosen.filter((x) => x !== l))}
+          />
+          {languageName(l)}
+        </label>
+      ))}
+    </fieldset>
+  )
+}
+
+function FormatList({ draft }: { draft: Draft }) {
+  const { t } = useTranslation()
+  const [list, setList] = useState('')
+  const [picked, setPicked] = useState<string[]>()
+  const chosen = picked ?? draft.languages
+  return (
+    <div className="stack">
+      <p className="muted">{t('import.formatHint')}</p>
+      <Field label={t('import.list')}>
+        <textarea rows={6} value={list} placeholder={t('import.listExample')} onChange={(e) => setList(e.target.value)} />
+      </Field>
+      <LanguageChoice chosen={chosen} change={setPicked} />
+      {list.trim() && chosen.length > 0 ? (
+        <Prompt text={formatPrompt(list, chosen)} />
+      ) : (
+        <p className="muted">{t('import.fillInList')}</p>
+      )}
+    </div>
+  )
+}
+
 function MakeCards({ draft }: { draft: Draft }) {
   const { t } = useTranslation()
   const { limits } = useApp().config
@@ -90,19 +135,7 @@ function MakeCards({ draft }: { draft: Draft }) {
       <Field label={t('import.count')}>
         <input type="number" min={1} max={limits.cards} value={count} onChange={(e) => setCount(+e.target.value)} />
       </Field>
-      <fieldset>
-        <legend>{t('import.languages')}</legend>
-        {languages.map((l) => (
-          <label key={l} className="check">
-            <input
-              type="checkbox"
-              checked={chosen.includes(l)}
-              onChange={(e) => setPicked(e.target.checked ? [...chosen, l] : chosen.filter((x) => x !== l))}
-            />
-            {languageName(l)}
-          </label>
-        ))}
-      </fieldset>
+      <LanguageChoice chosen={chosen} change={setPicked} />
       {ready ? <Prompt text={cardsPrompt(topic, count, chosen, eventsOf(draft))} /> : <p className="muted">{t('import.fillIn')}</p>}
     </div>
   )

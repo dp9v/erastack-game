@@ -155,6 +155,11 @@
   "import": {
     "title": "Many cards at once",
     "make": "Make cards with an AI chat",
+    "format": "Turn your own list into cards with an AI chat",
+    "formatHint": "For events with dates that you already have, in any form: notes, a table, a text. The AI only formats them. An event without a year is shown in the preview and left out.",
+    "list": "Your events",
+    "listExample": "12.04.1961 Gagarin in space\nMoon landing, July 1969",
+    "fillInList": "Paste your events and choose at least one language to get the prompt.",
     "translate": "Translate the set with an AI chat",
     "json": "Import JSON",
     "topic": "Topic",

@@ -95,6 +95,12 @@ test('cards are made and translated through an AI chat', async ({ page }) => {
   await fitsWidth(page)
   await tools.getByText('Make cards with an AI chat').click()
 
+  await tools.getByText('Turn your own list into cards').click()
+  await tools.getByLabel('Your events').fill('4.10.1957 Sputnik')
+  await expect(tools.getByRole('textbox', { name: 'Prompt' })).toHaveValue(/Turn my list[\s\S]*4\.10\.1957 Sputnik$/)
+  await fitsWidth(page)
+  await tools.getByText('Turn your own list into cards').click()
+
   // The answer has text around the JSON, and one impossible date.
   const card = (en: string, date: object) => ({ text: { en }, date })
   const set = {
@@ -104,7 +110,7 @@ test('cards are made and translated through an AI chat', async ({ page }) => {
     cards: [card('Sputnik', { year: 1957, month: 10, day: 4 }), card('Broken', { year: 1960, month: 13 }), card('Moon', { year: 1969 })],
   }
   await tools.getByText('Import JSON', { exact: true }).click()
-  const paste = tools.locator('textarea:not([readonly])') // the prompts are read-only
+  const paste = tools.locator('textarea:visible:not([readonly])') // the prompts are read-only
   await paste.fill('oops')
   await expect(tools.getByRole('alert')).toContainText('No readable JSON')
   await paste.fill('Here it is:\n```json\n' + JSON.stringify(set, null, 2) + '\n```')

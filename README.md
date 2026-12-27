@@ -9,7 +9,7 @@ hand first wins. Bring your own card sets, play from any phone or computer, no a
 
 - Private rooms with a code, or public rooms anyone can join
 - A card editor in the browser, and sets shared as ZIP files
-- Many cards at once from JSON, with ready prompts to have an AI chat write or translate them
+- Many cards at once from JSON, with ready prompts to have an AI chat write them, format your own list or translate them
 - English and Russian interface, and card sets in several languages: every player picks their own
 - Self-hosted: one `docker compose up -d`
 

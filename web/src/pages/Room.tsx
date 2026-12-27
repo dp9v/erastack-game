@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router'
 import { ApiError, type RoomState } from '../api'
 import { clock } from '../dates'
+import { languageName, pickLanguage } from '../languages'
 import { ErrorNote, Field, useTask } from '../ui'
 import { useRoom, type Act } from '../useRoom'
 import { Game } from './Game'
@@ -13,7 +14,8 @@ export function Room() {
 }
 
 function RoomView({ code }: { code: string }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
+  const [cardLang, setCardLang] = useState(localStorage.getItem('erastack:cards'))
   const { state, online, gone, error, act, join } = useRoom(code)
   if (gone) {
     return (
@@ -27,16 +29,35 @@ function RoomView({ code }: { code: string }) {
     )
   }
   if (!state) return <main className="page narrow muted">{t('loading')}</main>
+  const lang = pickLanguage(state.languages, cardLang, i18n.language)
   return (
     <main className="room">
       <div className="room-bar">
-        <strong>{state.title}</strong>
+        <strong lang={lang}>{state.title[lang]}</strong>
         <span className="code">{state.code}</span>
         <span className="muted">
           {[t('room.closes', { time: clock(state.closesAt) }), state.viewers > 0 && t('room.viewers', { count: state.viewers })]
             .filter(Boolean)
             .join(' · ')}
         </span>
+        {state.languages.length > 1 && (
+          <label className="card-lang">
+            {t('cardLanguage')}
+            <select
+              value={lang}
+              onChange={(e) => {
+                localStorage.setItem('erastack:cards', e.target.value)
+                setCardLang(e.target.value)
+              }}
+            >
+              {state.languages.map((l) => (
+                <option key={l} value={l}>
+                  {languageName(l)}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
       </div>
       {!online && (
         <p className="note" role="status">
@@ -44,7 +65,7 @@ function RoomView({ code }: { code: string }) {
         </p>
       )}
       <ErrorNote error={error} />
-      {state.phase === 'lobby' ? <LobbyView state={state} act={act} join={join} /> : <Game state={state} act={act} />}
+      {state.phase === 'lobby' ? <LobbyView state={state} act={act} join={join} /> : <Game state={state} act={act} lang={lang} />}
     </main>
   )
 }

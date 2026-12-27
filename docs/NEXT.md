@@ -2,7 +2,7 @@
 
 What to do after the first version (pull request #3). The design itself stays in [PLAN.md](PLAN.md).
 
-**Everything here is (proposed).** Approve items one by one; each approved item becomes its own pull request with tests,
+**Everything here is (proposed)**, unless marked as approved. Approve items one by one; each approved item becomes its own pull request with tests,
 and PLAN.md is updated with it. Size is relative: S is a small change, M touches several parts, L needs its own design
 first.
 
@@ -30,7 +30,7 @@ must also be set to public on GitHub, and the name checked in trademark database
 | # | Change | Why | Size |
 |---|---|---|---|
 | 2.1 | A note on each card, shown after it is played | Players learn why the date is what it is. Changes the ZIP format, so old sets must keep working | M |
-| 2.2 | Sample sets with pictures, and more topics | The two samples are text only | M |
+| 2.2 | Sample sets with pictures, and more topics | The only sample is text only | M |
 | 2.3 | Search and filter public sets by language and topic | The list is not usable once there are many sets | S |
 | 2.4 | "Play now": join any waiting public room, or open one | Quicker for people who want to play with strangers | S |
 | 2.5 | Sound or vibration on your turn, which can be switched off | Without timers, people look away and miss their turn | S |
@@ -41,7 +41,7 @@ must also be set to public on GitHub, and the name checked in trademark database
 
 | # | Change | Why | Size |
 |---|---|---|---|
-| 3.1 | Import cards from a spreadsheet (CSV) | Typing many cards one by one is slow | S |
+| 3.1 | Import cards from JSON, with prompts to copy into an AI chat that make or translate a set. **Approved**, replaces CSV import | Typing many cards one by one is slow | M |
 | 3.2 | Try the editor draft in a room directly | Now it must be downloaded or saved first | S |
 | 3.3 | Reorder, sort by date and find duplicate cards | Long sets are hard to check | S |
 | 3.4 | Report a mistake in a public set | Wrong dates spoil the game, and only the owner can fix them | M |

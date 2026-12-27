@@ -8,7 +8,7 @@ import (
 
 type Card struct {
 	ID    string
-	Text  string
+	Text  map[string]string // by language
 	Date  Date
 	Image string
 }

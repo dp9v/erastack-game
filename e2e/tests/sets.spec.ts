@@ -30,6 +30,19 @@ test('a set is made, downloaded, reopened, published, approved and played', asyn
   await expect(third.locator('img')).toBeVisible()
   await fitsWidth(page)
 
+  // A second language has to be complete.
+  await page.getByRole('button', { name: 'Add Русский' }).click()
+  await expect(page.getByRole('button', { name: 'Русский · 4 missing' })).toBeVisible()
+  await expect(third).toContainText('Not translated. English: Third')
+  await page.getByLabel('Set name').fill(`${title} по-русски`)
+  for (const [i, text] of ['Первое', 'Второе'].entries()) await page.locator('.edit-card').nth(i).getByLabel('Event').fill(text)
+  await page.getByRole('button', { name: 'Download ZIP' }).click()
+  await expect(page.getByRole('alert')).toContainText('Card 3, Русский:')
+  await third.getByLabel('Event').fill('Третье')
+  await fitsWidth(page)
+  await page.getByRole('button', { name: 'English', exact: true }).click()
+  await expect(third.getByLabel('Event')).toHaveValue('Third')
+
   const [file] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download ZIP' }).click()])
   const path = await file.path()
   await page.getByRole('button', { name: 'New set' }).click()
@@ -53,6 +66,8 @@ test('a set is made, downloaded, reopened, published, approved and played', asyn
   const item = admin.locator('.review', { hasText: title })
   await item.getByRole('button', { name: 'Show cards' }).click()
   await expect(item.locator('.card')).toHaveCount(3)
+  await item.getByRole('button', { name: 'Русский' }).click()
+  await expect(item.locator('.card').nth(2)).toContainText('Третье')
   await fitsWidth(admin)
   await item.getByRole('button', { name: 'Reject…' }).click()
   await item.getByLabel('Reason').fill('Needs a description')
@@ -68,6 +83,15 @@ test('a set is made, downloaded, reopened, published, approved and played', asyn
   const guest = await newPage(browser, { ...contextOptions, baseURL })
   await createRoom(guest, { name: 'Guest', cards: 1, set: title })
   await expect(guest.getByText(title)).toBeVisible()
+})
+
+test('texts typed under the wrong language are moved to the right one', async ({ page }) => {
+  await page.goto('/editor')
+  await page.getByLabel('Set name').fill('Космос')
+  await page.getByLabel('These texts are in').selectOption('Русский')
+  await expect(page.getByLabel('Set name')).toHaveValue('Космос')
+  await expect(page.locator('.tabs').getByRole('button')).toHaveText(['Русский'])
+  await fitsWidth(page)
 })
 
 test('a broken upload is explained', async ({ page }) => {

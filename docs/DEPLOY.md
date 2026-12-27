@@ -37,7 +37,7 @@ Open <http://localhost:8080> and log in as `admin`.
 To build the image from the source instead, clone the repository, create `.env` there and run
 `docker compose up -d --build`. That needs more memory than running the game.
 
-To offer a first set, upload a ZIP from [samples/](../samples) in the card editor, save it, publish it, and approve it
+To offer a first set, upload the ZIP from [samples/](../samples) in the card editor, save it, publish it, and approve it
 under Administration.
 
 ## Settings

@@ -77,6 +77,14 @@ The caches can be removed at any time with `docker volume rm erastack-test-modul
 
 GitHub runs the same checks on every pull request, and all of them must pass before it can be merged.
 
+## Add a language
+
+1. Add its code and its own name to `web/src/languages.json`. The server reads the same file.
+2. Translate `web/src/locales/en.json` into a new file, and add it to `web/src/i18n.ts`.
+3. Check the BC suffix in `web/src/dates.ts`.
+
+Card sets can then use the language too.
+
 ## Without Docker
 
 With Go 1.27 and Node 24 installed:

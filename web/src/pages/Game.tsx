@@ -6,7 +6,8 @@ import { formatDate } from '../dates'
 import { EventCard } from '../ui'
 import type { Act } from '../useRoom'
 
-export function Game({ state, act }: { state: RoomState; act: Act }) {
+/** lang is the language of the cards, which every player picks separately. */
+export function Game({ state, act, lang }: { state: RoomState; act: Act; lang: string }) {
   const { t } = useTranslation()
   const [picked, setPicked] = useState('')
   const rail = useRef<HTMLDivElement>(null)
@@ -52,7 +53,7 @@ export function Game({ state, act }: { state: RoomState; act: Act }) {
         disabled={!placing}
         onClick={() => place(i)}
         aria-label={
-          i === 0 ? t('game.slotFirst') : i === timeline.length ? t('game.slotLast') : t('game.slotBetween', { a: timeline[i - 1]!.text, b: timeline[i]!.text })
+          i === 0 ? t('game.slotFirst') : i === timeline.length ? t('game.slotLast') : t('game.slotBetween', { a: timeline[i - 1]!.text[lang], b: timeline[i]!.text[lang] })
         }
       >
         <span aria-hidden="true">+</span>
@@ -76,7 +77,7 @@ export function Game({ state, act }: { state: RoomState; act: Act }) {
       </ol>
 
       {state.phase === 'finished' && <Result state={state} act={act} />}
-      {last && <LastMove move={last} state={state} image={image(last.card.image)} />}
+      {last && <LastMove move={last} state={state} lang={lang} image={image(last.card.image)} />}
 
       <p className={`status${myTurn ? ' mine' : ''}`} role="status">
         {status}
@@ -90,7 +91,7 @@ export function Game({ state, act }: { state: RoomState; act: Act }) {
               <Fragment key={c.id}>
                 {slot(i)}
                 <div data-focus={fresh || undefined}>
-                  <EventCard text={c.text} image={image(c.image)} date={c.date} mark={fresh ? 'good' : undefined} />
+                  <EventCard text={c.text[lang]!} lang={lang} image={image(c.image)} date={c.date} mark={fresh ? 'good' : undefined} />
                 </div>
               </Fragment>
             )
@@ -104,7 +105,8 @@ export function Game({ state, act }: { state: RoomState; act: Act }) {
           {hand.map((c) => (
             <EventCard
               key={c.id}
-              text={c.text}
+              text={c.text[lang]!}
+              lang={lang}
               image={image(c.image)}
               selected={c.id === picked}
               onClick={() => setPicked(c.id === picked ? '' : c.id)}
@@ -120,14 +122,14 @@ export function Game({ state, act }: { state: RoomState; act: Act }) {
         {state.isHost && playing && <HostControls state={state} act={act} />}
         <details>
           <summary>{t('game.log')}</summary>
-          <Log moves={moves} />
+          <Log moves={moves} lang={lang} />
         </details>
       </div>
     </div>
   )
 }
 
-function LastMove({ move, state, image }: { move: Move; state: RoomState; image?: string }) {
+function LastMove({ move, state, image, lang }: { move: Move; state: RoomState; image?: string; lang: string }) {
   const { t, i18n } = useTranslation()
   const line = state.timeline
   const before = line[move.index - 1]
@@ -139,9 +141,9 @@ function LastMove({ move, state, image }: { move: Move; state: RoomState; image?
       <div>
         <strong>{t(move.correct ? 'game.correct' : 'game.wrong', { name: move.player })}</strong>
         <span>
-          {move.card.text} <b>{formatDate(move.card.date, i18n.language)}</b>
+          {move.card.text[lang]} <b>{formatDate(move.card.date, i18n.language)}</b>
         </span>
-        {!move.correct && <span className="muted">{t(`game.belongs.${where}`, { a: before?.text, b: after?.text })}</span>}
+        {!move.correct && <span className="muted">{t(`game.belongs.${where}`, { a: before?.text[lang], b: after?.text[lang] })}</span>}
       </div>
     </section>
   )
@@ -201,14 +203,14 @@ function HostControls({ state, act }: { state: RoomState; act: Act }) {
   )
 }
 
-function Log({ moves }: { moves: Move[] }) {
+function Log({ moves, lang }: { moves: Move[]; lang: string }) {
   const { t, i18n } = useTranslation()
   if (!moves.length) return <p className="muted">{t('game.logEmpty')}</p>
   return (
     <ol className="log" reversed>
       {moves.toReversed().map((m) => (
         <li key={m.card.id} className={m.correct ? 'good' : 'bad'}>
-          <b>{m.player}</b> {m.correct ? '✓' : '✗'} {m.card.text}, {formatDate(m.card.date, i18n.language)}
+          <b>{m.player}</b> {m.correct ? '✓' : '✗'} {m.card.text[lang]}, {formatDate(m.card.date, i18n.language)}
         </li>
       ))}
     </ol>

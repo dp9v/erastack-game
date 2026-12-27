@@ -8,6 +8,7 @@ import { useTranslation } from 'react-i18next'
 import { BrowserRouter, Link, Route, Routes, useNavigate } from 'react-router'
 import { api, type Config } from './api'
 import { setLanguage } from './i18n'
+import { languageName, languages } from './languages'
 import { Admin } from './pages/Admin'
 import { CreateRoom } from './pages/CreateRoom'
 import { Editor } from './pages/Editor'
@@ -22,7 +23,6 @@ function Header() {
   const { config, reload } = useApp()
   const navigate = useNavigate()
   const user = config.user
-  const other = i18n.language === 'ru' ? 'en' : 'ru'
   return (
     <header className="top">
       <Link to="/" className="logo" aria-label="Erastack">
@@ -48,9 +48,13 @@ function Header() {
         ) : (
           <Link to="/login">{t('nav.login')}</Link>
         )}
-        <button className="link lang" lang={other} onClick={() => setLanguage(other)}>
-          {other === 'ru' ? 'Русский' : 'English'}
-        </button>
+        {languages
+          .filter((l) => l !== i18n.language)
+          .map((l) => (
+            <button key={l} className="link lang" lang={l} onClick={() => setLanguage(l)}>
+              {languageName(l)}
+            </button>
+          ))}
       </nav>
     </header>
   )

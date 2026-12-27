@@ -1,3 +1,5 @@
+import type { Texts } from './languages'
+
 export interface EventDate {
   year: number
   month?: number
@@ -21,9 +23,9 @@ export interface Config {
 export interface SetInfo {
   id: string
   owner: string
-  title: string
-  description: string
-  language: string
+  title: Texts
+  description: Texts
+  languages: string[]
   cards: number
   createdAt: string
   public: boolean
@@ -38,8 +40,8 @@ export interface SetInfo {
 
 export interface RoomSummary {
   code: string
-  title: string
-  language: string
+  title: Texts
+  languages: string[]
   public: boolean
   phase: 'lobby' | 'playing' | 'finished'
   players: number
@@ -50,7 +52,7 @@ export interface RoomSummary {
 
 export interface HandCard {
   id: string
-  text: string
+  text: Texts
   image?: string
 }
 
@@ -100,6 +102,8 @@ export class ApiError extends Error {
   constructor(
     readonly code: string,
     readonly card = 0,
+    /** Set when only this translation has the problem. */
+    readonly language = '',
   ) {
     super(code)
   }
@@ -116,8 +120,8 @@ async function request(method: string, path: string, body?: unknown): Promise<Re
     throw new ApiError('offline')
   }
   if (res.ok) return res
-  const err = (await res.json().catch(() => ({}))) as { error?: string; card?: number }
-  throw new ApiError(err.error ?? 'server_error', err.card)
+  const err = (await res.json().catch(() => ({}))) as { error?: string; card?: number; language?: string }
+  throw new ApiError(err.error ?? 'server_error', err.card, err.language)
 }
 
 const get = async <T>(path: string) => (await request('GET', path)).json() as Promise<T>

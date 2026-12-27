@@ -2,10 +2,12 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router'
 import { api } from '../api'
-import { ErrorNote, useData } from '../ui'
+import { languageNames } from '../languages'
+import { ErrorNote, useData, useText } from '../ui'
 
 export function Home() {
   const { t } = useTranslation()
+  const text = useText()
   const navigate = useNavigate()
   const [code, setCode] = useState('')
   const { data: rooms, error } = useData(api.rooms, 5000)
@@ -56,9 +58,9 @@ export function Home() {
           {rooms?.map((r) => (
             <li key={r.code}>
               <div>
-                <strong>{r.title}</strong>
+                <strong>{text(r, r.title)}</strong>
                 <span className="muted">
-                  {[t('home.seats', { n: r.players, max: r.maxPlayers }), r.language, t(`phase.${r.phase}`)].filter(Boolean).join(' · ')}
+                  {[t('home.seats', { n: r.players, max: r.maxPlayers }), languageNames(r.languages), t(`phase.${r.phase}`)].filter(Boolean).join(' · ')}
                 </span>
               </div>
               <Link className="button" to={`/room/${r.code}`}>

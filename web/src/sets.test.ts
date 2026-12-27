@@ -1,11 +1,27 @@
 import { strToU8, zipSync } from 'fflate'
 import { afterEach, expect, test, vi } from 'vitest'
-import { cardDate, checkDraft, type Draft, type DraftCard, download, emptyCard, emptyDraft, readZip, shrinkImage, writeZip } from './sets'
+import {
+  addLanguage,
+  cardDate,
+  checkDraft,
+  type Draft,
+  type DraftCard,
+  download,
+  emptyCard,
+  emptyDraft,
+  isUsed,
+  missing,
+  readZip,
+  removeLanguage,
+  renameLanguage,
+  shrinkImage,
+  writeZip,
+} from './sets'
 
 afterEach(() => vi.unstubAllGlobals())
 
-const card = (c: Partial<DraftCard> = {}): DraftCard => ({ ...emptyCard(), text: 'Event', year: '1969', ...c })
-const draft = (...cards: DraftCard[]): Draft => ({ ...emptyDraft('en'), title: 'Space', cards })
+const card = (c: Partial<DraftCard> = {}): DraftCard => ({ ...emptyCard(), text: { en: 'Event' }, year: '1969', ...c })
+const draft = (...cards: DraftCard[]): Draft => ({ ...emptyDraft('en'), title: { en: 'Space' }, cards })
 const zip = (files: Record<string, string>) =>
   new Blob([zipSync(Object.fromEntries(Object.entries(files).map(([k, v]) => [k, strToU8(v)]))) as Uint8Array<ArrayBuffer>])
 
@@ -31,38 +47,72 @@ test.each([
 
 test('finds the first problem in a draft', () => {
   expect(checkDraft(draft(card()), 5)).toBeNull()
-  expect(checkDraft({ ...draft(card()), title: ' ' }, 5)?.code).toBe('bad_title')
+  expect(checkDraft({ ...draft(card()), title: { en: ' ' } }, 5)?.code).toBe('bad_title')
   expect(checkDraft(draft(), 5)?.code).toBe('no_cards')
   expect(checkDraft(draft(card(), card()), 1)?.code).toBe('too_many_cards')
-  expect(checkDraft(draft(card(), card({ text: ' ' })), 5)).toMatchObject({ code: 'bad_card_text', card: 2 })
+  expect(checkDraft(draft(card(), card({ text: { en: ' ' } })), 5)).toMatchObject({ code: 'bad_card_text', card: 2 })
   expect(checkDraft(draft(card({ year: '' })), 5)).toMatchObject({ code: 'bad_card_date', card: 1 })
 })
 
 test('a set survives being written and read', async () => {
   const picture = (type: string) => new Blob([new Uint8Array([1, 2, 3])], { type })
   const before = draft(
-    card({ text: 'Moon', month: 7, day: '20', image: picture('image/png') }),
-    card({ text: 'Caesar', year: '44', bc: true, image: picture('image/jpeg') }),
-    card({ text: 'Plain' }),
+    card({ text: { en: 'Moon' }, month: 7, day: '20', image: picture('image/png') }),
+    card({ text: { en: 'Caesar' }, year: '44', bc: true, image: picture('image/jpeg') }),
+    card({ text: { en: 'Plain' } }),
   )
   const after = await readZip(await writeZip(before))
   const plain = (d: Draft) => ({ ...d, cards: d.cards.map(({ key: _key, image, ...c }) => ({ ...c, type: image?.type })) })
-  expect(plain(after)).toEqual(plain(before))
+  expect(plain(after)).toEqual(plain({ ...before, description: { en: '' } }))
   expect(new Uint8Array(await after.cards[0]!.image!.arrayBuffer())).toEqual(new Uint8Array([1, 2, 3]))
 })
 
+test('a second language must be complete', async () => {
+  let d = addLanguage(draft(card(), card()), 'ru')
+  expect(missing(d, 'en')).toBe(0)
+  expect(missing(d, 'ru')).toBe(3)
+  expect(checkDraft(d, 5)).toMatchObject({ code: 'bad_title', card: 0, language: 'ru' })
+  d = { ...d, title: { en: 'Space', ru: 'Космос' }, description: { en: 'About', ru: '' } }
+  expect(missing(d, 'ru')).toBe(3)
+  expect(checkDraft(d, 5)).toMatchObject({ code: 'missing_description', language: 'ru' })
+  d = { ...d, description: { en: 'About', ru: 'О космосе' } }
+  expect(checkDraft(d, 5)).toMatchObject({ code: 'bad_card_text', card: 1, language: 'ru' })
+  d = { ...d, cards: d.cards.map((c) => ({ ...c, text: { ...c.text, ru: 'Событие' } })) }
+  expect(checkDraft(d, 5)).toBeNull()
+  const read = await readZip(await writeZip(d))
+  expect(read).toMatchObject({ languages: ['en', 'ru'], title: d.title, description: d.description })
+  expect(read.cards[1]!.text).toEqual({ en: 'Event', ru: 'Событие' })
+  expect(removeLanguage(d, 'en')).toMatchObject({ languages: ['ru'], title: { ru: 'Космос' } })
+  expect(removeLanguage(d, 'en').cards[0]!.text).toEqual({ ru: 'Событие' })
+})
+
+test('texts can be moved to the language they are really in', () => {
+  const d = renameLanguage(addLanguage(draft(card()), 'xx'), 'en', 'ru')
+  expect(d).toMatchObject({ languages: ['ru', 'xx'], title: { ru: 'Space', xx: '' } })
+  expect(d.cards[0]!.text).toEqual({ ru: 'Event', xx: '' })
+})
+
+test('knows whether a draft is worth keeping', () => {
+  expect(isUsed(draft())).toBe(true)
+  expect(isUsed({ ...emptyDraft('en'), cards: [card()] })).toBe(true)
+  expect(isUsed(emptyDraft('en'))).toBe(false)
+})
+
 test('fills in what a set leaves out', async () => {
-  const d = await readZip(zip({ 'set.json': '{"version":1,"cards":[{"image":"images/missing.png"}]}' }))
-  expect(d).toMatchObject({ title: '', description: '', language: '' })
-  expect(d.cards[0]).toMatchObject({ text: '', year: '', bc: false, month: 0, day: '', image: undefined })
+  const d = await readZip(zip({ 'set.json': '{"version":2,"languages":["en"],"cards":[{"image":"images/missing.png"}]}' }))
+  expect(d).toMatchObject({ languages: ['en'], title: { en: '' }, description: { en: '' } })
+  expect(d.cards[0]).toMatchObject({ text: { en: '' }, year: '', bc: false, month: 0, day: '', image: undefined })
 })
 
 test.each([
   ['not_a_zip', new Blob(['hello'])],
   ['missing_set_json', zip({ 'other.txt': '' })],
   ['bad_set_json', zip({ 'set.json': '{' })],
-  ['unsupported_version', zip({ 'set.json': '{"version":2}' })],
-  ['no_cards', zip({ 'set.json': '{"version":1,"cards":[]}' })],
+  ['unsupported_version', zip({ 'set.json': '{"version":1,"title":"T"}' })],
+  ['unsupported_version', zip({ 'set.json': 'null' })],
+  ['bad_languages', zip({ 'set.json': '{"version":2,"cards":[{}]}' })],
+  ['bad_languages', zip({ 'set.json': '{"version":2,"languages":["xx"],"cards":[{}]}' })],
+  ['no_cards', zip({ 'set.json': '{"version":2,"languages":["en"],"cards":[]}' })],
 ])('refuses a file: %s', async (code, file) => {
   await expect(readZip(file)).rejects.toMatchObject({ code })
 })

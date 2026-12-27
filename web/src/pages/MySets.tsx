@@ -2,8 +2,9 @@ import { useTranslation } from 'react-i18next'
 import { Link, Navigate, useNavigate } from 'react-router'
 import { api, type SetInfo } from '../api'
 import { calendar } from '../dates'
-import { download, loadDraft, readZip, storeDraft } from '../sets'
-import { ErrorNote, useApp, useData, useTask } from '../ui'
+import { languageNames } from '../languages'
+import { download, isUsed, loadDraft, readZip, storeDraft } from '../sets'
+import { ErrorNote, useApp, useData, useTask, useText } from '../ui'
 
 export function MySets() {
   const { t } = useTranslation()
@@ -32,6 +33,7 @@ function status(s: SetInfo): string[] {
 
 function SetList() {
   const { t, i18n } = useTranslation()
+  const text = useText()
   const navigate = useNavigate()
   const { data, error, reload } = useData(api.mySets)
   const task = useTask()
@@ -39,7 +41,7 @@ function SetList() {
   const edit = (s: SetInfo) =>
     task.run(async () => {
       const current = await loadDraft()
-      const other = current && current.setId !== s.id && (current.title || current.cards.some((c) => c.text))
+      const other = current && current.setId !== s.id && isUsed(current)
       if (other && !confirm(t('editor.replaceSure'))) return
       await storeDraft({ ...(await readZip(await api.setZip(s.id))), setId: s.id })
       navigate('/editor')
@@ -53,8 +55,8 @@ function SetList() {
         {data?.map((s) => (
           <li key={s.id} className="set">
             <div>
-              <strong>{s.title}</strong>
-              <span className="muted">{[t('cards', { count: s.cards }), s.language].filter(Boolean).join(' · ')}</span>
+              <strong>{text(s, s.title)}</strong>
+              <span className="muted">{[t('cards', { count: s.cards }), languageNames(s.languages)].filter(Boolean).join(' · ')}</span>
               <span className="tags">
                 {status(s).map((x) => (
                   <span key={x} className={`tag ${x}`}>
@@ -77,12 +79,12 @@ function SetList() {
               <button className="link" disabled={task.busy} onClick={() => edit(s)}>
                 {t('sets.edit')}
               </button>
-              <button className="link" onClick={() => task.run(async () => download(await api.setZip(s.id), `${s.title}.zip`))}>
+              <button className="link" onClick={() => task.run(async () => download(await api.setZip(s.id), `${text(s, s.title)}.zip`))}>
                 {t('sets.download')}
               </button>
               <button
                 className="link danger"
-                onClick={() => confirm(t('sets.deleteSure', { title: s.title })) && task.run(() => api.deleteSet(s.id).then(reload))}
+                onClick={() => confirm(t('sets.deleteSure', { title: text(s, s.title) })) && task.run(() => api.deleteSet(s.id).then(reload))}
               >
                 {t('sets.delete')}
               </button>

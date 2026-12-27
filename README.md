@@ -9,10 +9,10 @@ hand first wins. Bring your own card sets, play from any phone or computer, no a
 
 - Private rooms with a code, or public rooms anyone can join
 - A card editor in the browser, and sets shared as ZIP files
-- English and Russian interface, cards in any language
+- English and Russian interface, and card sets in several languages: every player picks their own
 - Self-hosted: one `docker compose up -d`
 
-The design is described in [docs/PLAN.md](docs/PLAN.md). Two sets to try are in [samples/](samples).
+The design is described in [docs/PLAN.md](docs/PLAN.md). A set to try, in English and Russian, is in [samples/](samples).
 
 ## Host it
 
@@ -42,18 +42,23 @@ my-set.zip
 
 ```json
 {
-  "version": 1,
-  "title": "Space",
-  "description": "Optional",
-  "language": "en",
+  "version": 2,
+  "languages": ["en", "ru"],
+  "title": { "en": "Space", "ru": "Космос" },
   "cards": [
-    { "text": "Apollo 11 lands on the Moon", "date": { "year": 1969, "month": 7, "day": 20 }, "image": "images/moon.jpg" },
-    { "text": "Julius Caesar is assassinated", "date": { "year": -44 } }
+    {
+      "text": { "en": "Apollo 11 lands on the Moon", "ru": "«Аполлон-11» садится на Луну" },
+      "date": { "year": 1969, "month": 7, "day": 20 },
+      "image": "images/moon.jpg"
+    },
+    { "text": { "en": "Julius Caesar is assassinated", "ru": "Убит Юлий Цезарь" }, "date": { "year": -44 } }
   ]
 }
 ```
 
-`month`, `day` and `image` are optional. BC years are negative and there is no year 0.
+- A set has at least one language, the main one first: `en` or `ru`, the languages of the interface. The title and every
+  card need a text in each of them. So does the `description`, if there is one.
+- `month`, `day` and `image` are optional. BC years are negative and there is no year 0.
 
 ## Development
 
@@ -67,7 +72,7 @@ scripts/test.sh                                        # all tests
 - [Run and test locally](docs/DEVELOPMENT.md)
 - [Make a release](docs/RELEASE.md): push a tag such as `v1.0.0`
 
-The coverage badges show the latest `master`. The frontend one counts only `dates.ts` and `sets.ts`, the unit-tested files.
+The coverage badges show the latest `master`. The frontend one counts only `dates.ts`, `languages.ts` and `sets.ts`, the unit-tested files.
 
 ## License
 

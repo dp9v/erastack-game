@@ -3,6 +3,7 @@ package room
 import (
 	"time"
 
+	"github.com/dp9v/erastack-game/internal/cardset"
 	"github.com/dp9v/erastack-game/internal/game"
 )
 
@@ -15,15 +16,15 @@ const (
 
 // Summary is what anyone may know about a room.
 type Summary struct {
-	Code       string    `json:"code"`
-	Title      string    `json:"title"`
-	Language   string    `json:"language"`
-	Public     bool      `json:"public"`
-	Phase      string    `json:"phase"`
-	Players    int       `json:"players"`
-	MaxPlayers int       `json:"maxPlayers"`
-	PerPlayer  int       `json:"cardsPerPlayer"`
-	ClosesAt   time.Time `json:"closesAt"`
+	Code       string        `json:"code"`
+	Title      cardset.Texts `json:"title"`
+	Languages  []string      `json:"languages"`
+	Public     bool          `json:"public"`
+	Phase      string        `json:"phase"`
+	Players    int           `json:"players"`
+	MaxPlayers int           `json:"maxPlayers"`
+	PerPlayer  int           `json:"cardsPerPlayer"`
+	ClosesAt   time.Time     `json:"closesAt"`
 }
 
 type PlayerState struct {
@@ -37,9 +38,9 @@ type PlayerState struct {
 
 // HandCard has no date: it stays secret until the card is played.
 type HandCard struct {
-	ID    string `json:"id"`
-	Text  string `json:"text"`
-	Image string `json:"image,omitempty"`
+	ID    string        `json:"id"`
+	Text  cardset.Texts `json:"text"` // every player picks a language in the browser
+	Image string        `json:"image,omitempty"`
 }
 
 type OpenCard struct {
@@ -73,7 +74,7 @@ type State struct {
 
 func (r *Room) summary() Summary {
 	s := Summary{
-		Code: r.code, Title: r.set.Title, Language: r.set.Language, Public: r.public, Phase: Lobby,
+		Code: r.code, Title: r.set.Title, Languages: r.set.Languages, Public: r.public, Phase: Lobby,
 		Players: len(r.members), MaxPlayers: r.maxPlayer, PerPlayer: r.perPlayer, ClosesAt: r.closesAt,
 	}
 	if r.game != nil {

@@ -1,10 +1,11 @@
+import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, Navigate, useNavigate } from 'react-router'
 import { api, type SetInfo } from '../api'
 import { calendar } from '../dates'
 import { languageNames } from '../languages'
 import { download, isUsed, loadDraft, readZip, storeDraft } from '../sets'
-import { ErrorNote, useApp, useData, useTask, useText } from '../ui'
+import { ErrorNote, Field, useApp, useData, useTask, useText } from '../ui'
 
 export function MySets() {
   const { t } = useTranslation()
@@ -18,7 +19,51 @@ export function MySets() {
       <Link className="button" to="/editor">
         {t('sets.make')}
       </Link>
+      {config.user.hasPassword && <Password username={config.user.username} />}
     </main>
+  )
+}
+
+function Password({ username }: { username: string }) {
+  const { t } = useTranslation()
+  const [oldPassword, setOld] = useState('')
+  const [newPassword, setNew] = useState('')
+  const [done, setDone] = useState(false)
+  const task = useTask()
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault()
+    setDone(false)
+    task.run(async () => {
+      await api.changePassword(oldPassword, newPassword)
+      setOld('')
+      setNew('')
+      setDone(true)
+    })
+  }
+  return (
+    <details className="account">
+      <summary>{t('account.password')}</summary>
+      <form onSubmit={submit} className="stack">
+        {/* Tells password managers whose password this is. */}
+        <input type="text" value={username} autoComplete="username" readOnly hidden />
+        <Field label={t('account.old')}>
+          <input type="password" value={oldPassword} onChange={(e) => setOld(e.target.value)} autoComplete="current-password" required />
+        </Field>
+        <Field label={t('account.new')} hint={t('login.passwordHint')}>
+          <input type="password" value={newPassword} onChange={(e) => setNew(e.target.value)} autoComplete="new-password" required />
+        </Field>
+        <ErrorNote error={task.error} />
+        {done && (
+          <p className="note" role="status">
+            {t('account.done')}
+          </p>
+        )}
+        <button className="button" disabled={task.busy}>
+          {t('account.change')}
+        </button>
+      </form>
+    </details>
   )
 }
 

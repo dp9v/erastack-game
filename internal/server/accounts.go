@@ -151,6 +151,35 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) error {
 	return send(w, u)
 }
 
+// changePassword ends every session of the user and starts a new one here.
+func (s *Server) changePassword(w http.ResponseWriter, r *http.Request, u *store.User) error {
+	var c struct {
+		OldPassword string `json:"oldPassword"`
+		NewPassword string `json:"newPassword"`
+	}
+	if err := body(w, r, &c); err != nil {
+		return err
+	}
+	if !auth.ValidPassword(c.NewPassword) {
+		return &apiError{400, "bad_password"}
+	}
+	// Shares the limit of logins: both let a password be guessed.
+	if err := s.limiter.use(limits.Login, s.ip(r)); err != nil {
+		return err
+	}
+	if len(c.OldPassword) > 256 || !auth.CheckPassword(u.PasswordHash, c.OldPassword) {
+		slog.Warn("password change failed", "account", u.Username)
+		return &apiError{403, "wrong_password"}
+	}
+	if err := s.store.ChangePassword(u.ID, u.PasswordHash, auth.HashPassword(c.NewPassword)); err != nil {
+		return err
+	}
+	if err := s.startSession(w, u); err != nil {
+		return err
+	}
+	return reply(w, nil)
+}
+
 func (s *Server) logout(w http.ResponseWriter, r *http.Request) error {
 	if c, err := r.Cookie(sessionCookie); err == nil {
 		if err := s.store.DeleteSession(auth.HashToken(c.Value)); err != nil {

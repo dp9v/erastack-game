@@ -37,6 +37,7 @@
     "old": "Current password",
     "new": "New password",
     "change": "Change the password",
+    "repeat": "Repeat it",
     "done": "The password is changed. Other devices are logged out."
   },
   "create": {
@@ -270,6 +271,7 @@
     "server_full": "The server has no space for more uploads.",
     "wrong_login": "The username or password is wrong.",
     "wrong_password": "The current password is wrong.",
+    "password_mismatch": "The two new passwords differ.",
     "blocked": "This account is blocked.",
     "social_failed": "Logging in did not work. Try again.",
     "bad_username": "The username needs 3 to 30 letters, digits, dots, dashes or underscores.",

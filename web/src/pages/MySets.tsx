@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, Navigate, useNavigate } from 'react-router'
-import { api, type SetInfo } from '../api'
+import { api, ApiError, type SetInfo } from '../api'
 import { calendar } from '../dates'
 import { languageNames } from '../languages'
 import { download, isUsed, loadDraft, readZip, storeDraft } from '../sets'
@@ -28,6 +28,7 @@ function Password({ username }: { username: string }) {
   const { t } = useTranslation()
   const [oldPassword, setOld] = useState('')
   const [newPassword, setNew] = useState('')
+  const [repeated, setRepeated] = useState('')
   const [done, setDone] = useState(false)
   const task = useTask()
 
@@ -35,9 +36,12 @@ function Password({ username }: { username: string }) {
     e.preventDefault()
     setDone(false)
     task.run(async () => {
+      // Without email, a mistyped new password can only be reset by the administrator.
+      if (newPassword !== repeated) throw new ApiError('password_mismatch')
       await api.changePassword(oldPassword, newPassword)
       setOld('')
       setNew('')
+      setRepeated('')
       setDone(true)
     })
   }
@@ -52,6 +56,9 @@ function Password({ username }: { username: string }) {
         </Field>
         <Field label={t('account.new')} hint={t('login.passwordHint')}>
           <input type="password" value={newPassword} onChange={(e) => setNew(e.target.value)} autoComplete="new-password" required />
+        </Field>
+        <Field label={t('account.repeat')}>
+          <input type="password" value={repeated} onChange={(e) => setRepeated(e.target.value)} autoComplete="new-password" required />
         </Field>
         <ErrorNote error={task.error} />
         {done && (

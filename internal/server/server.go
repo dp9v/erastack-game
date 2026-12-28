@@ -27,6 +27,7 @@ type Config struct {
 	Limits     limits.Limits
 	Providers  []*auth.Provider
 	Web        fs.FS
+	Version    string // of the build, shown to visitors
 }
 
 type Server struct {

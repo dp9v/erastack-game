@@ -76,7 +76,7 @@ func (s *Server) config(w http.ResponseWriter, r *http.Request) error {
 	}
 	l := s.cfg.Limits
 	return send(w, map[string]any{
-		"user": u, "providers": names,
+		"user": u, "providers": names, "version": s.cfg.Version,
 		"limits": map[string]any{
 			"zipBytes": l.ZipBytes, "imageBytes": l.ImageBytes, "cards": l.Cards,
 			"players": l.Players, "cardsPerHand": l.CardsPerHand,

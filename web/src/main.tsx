@@ -103,6 +103,7 @@ function App() {
           }
         />
       </Routes>
+      <footer className="foot">Erastack {config.version}</footer>
     </AppContext>
   )
 }

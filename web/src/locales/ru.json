@@ -9,6 +9,7 @@
   "cards_other": "{{count}} карты",
   "by": "автор: {{name}}",
   "cardLanguage": "Язык карт",
+  "developedBy": "Разработчик: {{name}}",
   "nav": { "editor": "Редактор карт", "sets": "Мои наборы", "admin": "Управление", "login": "Войти", "logout": "Выйти" },
   "phase": { "lobby": "ждёт игроков", "playing": "идёт игра", "finished": "игра окончена" },
   "home": {

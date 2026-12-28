@@ -149,3 +149,10 @@ test('unknown rooms and other languages', async ({ page }) => {
     await fitsWidth(page)
   }
 })
+
+test('the footer shows the version of the build', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.locator('footer')).toContainText('Erastack e2e')
+  await expect(page.getByRole('link', { name: 'Developed by dp9v' })).toHaveAttribute('href', 'https://dp9v.github.io')
+  await fitsWidth(page)
+})

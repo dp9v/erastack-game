@@ -25,6 +25,9 @@ import (
 	"github.com/dp9v/erastack-game/web"
 )
 
+// version is set when the image is built, see the Dockerfile.
+var version = "dev"
+
 func main() {
 	command := "serve"
 	if len(os.Args) > 1 {
@@ -108,7 +111,7 @@ func serve() error {
 	}
 	cfg := server.Config{
 		DataDir: env("DATA_DIR", "data"), PublicURL: publicURL(), TrustProxy: os.Getenv("TRUST_PROXY") == "true",
-		Limits: lim, Web: dist,
+		Limits: lim, Web: dist, Version: version,
 	}
 	cfg.Providers = auth.Providers(os.Getenv, cfg.PublicURL)
 	st, err := store.Open(cfg.DataDir, lim)

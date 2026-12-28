@@ -20,7 +20,7 @@ down() {
 
 case "$1" in
 up)
-  [ -n "${SKIP_BUILD:-}" ] || docker build -q -t ghcr.io/dp9v/erastack-game:e2e .
+  [ -n "${SKIP_BUILD:-}" ] || docker build -q --build-arg VERSION=e2e -t ghcr.io/dp9v/erastack-game:e2e .
   down
   compose main 8190 up -d --no-build --wait & main=$!
   compose short 8191 up -d --no-build --wait

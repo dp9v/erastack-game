@@ -267,6 +267,9 @@ docs/
 8. My sets (set owners), with review status, deletion dates and the Publish button.
 9. Administration: users, sets, the review queue and active rooms with their closing times.
 
+Every page has a footer with the version of the build (the release or snapshot number, or `dev` for a local build)
+and a link to the developer's page, <https://dp9v.github.io>.
+
 Every screen works on phones and computers. On a phone the timeline scrolls, and cards are placed by
 tapping a card and then a slot, with no dragging required. Every card has a button that opens it large, with all of
 its text and the whole picture, without making a move. Game logic stays separate from

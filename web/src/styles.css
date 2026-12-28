@@ -134,6 +134,9 @@ legend { font-weight: 600; padding: 0; margin-bottom: .4rem; }
 .tabs button[aria-pressed=true] { background: var(--main); color: var(--on-dark); }
 .social { margin: 1.5rem 0 .5rem; }
 
+.account { max-width: 420px; margin-top: 2.5rem; }
+.account form { margin-top: .8rem; }
+
 /* Room */
 .room-bar { display: flex; flex-wrap: wrap; gap: .1rem 1rem; align-items: baseline; padding: .6rem clamp(1rem, 4vw, 2rem); border-bottom: 1px solid var(--line); }
 .code { font-weight: 700; letter-spacing: .08em; }

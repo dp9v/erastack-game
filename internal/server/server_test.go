@@ -250,6 +250,26 @@ func TestSecurityLog(t *testing.T) {
 	}
 }
 
+func TestChangePassword(t *testing.T) {
+	a := start(t, nil)
+	here := a.browser().login("ann", "password1", true)
+	there := a.browser().login("ann", "password1", false)
+	change := func(b *browser, old, new string, status int) {
+		b.t.Helper()
+		b.call("POST", "/api/auth/password", map[string]string{"oldPassword": old, "newPassword": new}, status, nil)
+	}
+	change(a.browser(), "password1", "password2", 401)
+	change(here, "password1", "short", 400)
+	change(here, "wrong-password", "password2", 403)
+	there.call("GET", "/api/my/sets", nil, 200, nil)
+
+	change(here, "password1", "password2", 200)
+	here.call("GET", "/api/my/sets", nil, 200, nil)
+	there.call("GET", "/api/my/sets", nil, 401, nil)
+	a.browser().call("POST", "/api/auth/login", credentials{"ann", "password1"}, 401, nil)
+	a.browser().login("ann", "password2", false)
+}
+
 func TestPublishAndPlay(t *testing.T) {
 	a := start(t, nil)
 	ann, bob, guest, admin := a.browser().login("ann", "password1", true), a.browser().login("bob", "password1", true),

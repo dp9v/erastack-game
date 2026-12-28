@@ -21,6 +21,8 @@ Items marked **(proposed)** are not approved yet. Each one needs the owner's app
 - Anyone, with or without an account, can use the card editor and download a set as a ZIP.
 - A room creator is recognised by a secret kept in their browser, which gives them control of that room.
 - Accounts use a username and password, with no email.
+- Users change their own password by entering the old one and the new one twice, which logs them out on every other device. Accounts made by a
+  social login have no password.
 - People can also log in with GitHub, Google, Yandex, Microsoft or Facebook. Each provider is switched on by adding its
   keys to `.env`. A social login makes its own account; it is not joined to a password account with the same name.
 - The first administrator is created from `.env` when the server first starts.

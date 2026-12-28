@@ -12,6 +12,7 @@ export interface User {
   admin: boolean
   blocked: boolean
   createdAt: string
+  hasPassword: boolean
 }
 
 export interface Config {
@@ -133,6 +134,7 @@ export const api = {
   register: (username: string, password: string) => post('/auth/register', { username, password }),
   login: (username: string, password: string) => post('/auth/login', { username, password }),
   logout: () => post('/auth/logout'),
+  changePassword: (oldPassword: string, newPassword: string) => request('POST', '/auth/password', { oldPassword, newPassword }),
 
   publicSets: () => get<SetInfo[]>('/sets'),
   mySets: () => get<SetInfo[]>('/my/sets'),

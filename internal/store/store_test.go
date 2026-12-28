@@ -237,3 +237,17 @@ func TestMigrationKeepsOldSets(t *testing.T) {
 		}
 	}
 }
+
+func TestChangePasswordAfterReset(t *testing.T) {
+	f := setup(t)
+	u, err := f.CreateUser("cat", "old", false, start)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := f.SetPassword(u.ID, "reset"); err != nil {
+		t.Fatal(err)
+	}
+	if err := f.ChangePassword(u.ID, "old", "new"); !errors.Is(err, ErrConflict) {
+		t.Errorf("got %v, want a conflict", err)
+	}
+}

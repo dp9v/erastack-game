@@ -122,6 +122,8 @@ type User struct {
 	Admin     bool      `json:"admin"`
 	Blocked   bool      `json:"blocked"`
 	CreatedAt time.Time `json:"createdAt"`
+	// HasPassword is false for an account made by a social login.
+	HasPassword bool `json:"hasPassword"`
 
 	PasswordHash string `json:"-"`
 }
@@ -138,6 +140,7 @@ func scanUser(row scanner) (*User, error) {
 		return nil, ErrNotFound
 	}
 	u.CreatedAt = time.Unix(created, 0).UTC()
+	u.HasPassword = u.PasswordHash != ""
 	return &u, err
 }
 
@@ -220,6 +223,22 @@ func (s *Store) SetBlocked(id string, blocked bool) error {
 // SetPassword also ends the user's sessions.
 func (s *Store) SetPassword(id, hash string) error {
 	return s.updateUser(id, "UPDATE users SET password_hash = ? WHERE id = ?", hash)
+}
+
+// ChangePassword is SetPassword for the user: it fails with ErrConflict when the
+// password is no longer the one that was checked, such as after a reset.
+func (s *Store) ChangePassword(id, oldHash, newHash string) error {
+	return s.tx(func(tx *sql.Tx) error {
+		res, err := tx.Exec("UPDATE users SET password_hash = ? WHERE id = ? AND password_hash = ?", newHash, id, oldHash)
+		if err != nil {
+			return err
+		}
+		if one(res, nil) != nil {
+			return ErrConflict
+		}
+		_, err = tx.Exec("DELETE FROM sessions WHERE user_id = ?", id)
+		return err
+	})
 }
 
 func (s *Store) updateUser(id, query string, value any) error {

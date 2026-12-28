@@ -80,6 +80,7 @@ func (s *Server) Handler() http.Handler {
 	handle("POST /api/auth/register", s.register)
 	handle("POST /api/auth/login", s.login)
 	handle("POST /api/auth/logout", s.logout)
+	handle("POST /api/auth/password", s.asUser(s.changePassword))
 	mux.HandleFunc("GET /api/auth/{provider}/start", s.socialStart)
 	mux.HandleFunc("GET /api/auth/{provider}/callback", s.socialCallback)
 

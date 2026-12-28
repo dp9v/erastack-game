@@ -104,7 +104,7 @@ func (w *Watcher) State() (*State, bool) {
 		return nil, false
 	}
 	s := &State{
-		Summary: r.summary(), IsHost: w.host, Viewers: r.viewers(), ServerNow: time.Now(),
+		Summary: r.summary(), IsHost: r.isHost(w), Viewers: r.viewers(), ServerNow: time.Now(),
 		List: []PlayerState{}, Hand: []HandCard{}, Timeline: []OpenCard{}, Moves: []MoveState{}, Winners: []string{},
 	}
 	if r.member(w.memberID) != nil {

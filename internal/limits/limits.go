@@ -18,6 +18,7 @@ type Limits struct {
 	Rooms         int
 	RoomsPerIP    int
 	Players       int
+	HostAway      time.Duration // before control passes to another player
 	Viewers       int
 	CardsPerHand  int
 
@@ -50,6 +51,7 @@ func Default() Limits {
 		Rooms:         200,
 		RoomsPerIP:    10,
 		Players:       12,
+		HostAway:      2 * time.Minute,
 		Viewers:       30,
 		CardsPerHand:  20,
 		Rates: map[Action]int{

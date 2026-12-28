@@ -58,6 +58,7 @@ func (s *Server) Sweep(now time.Time) {
 	if n := s.rooms.Expire(now); n > 0 {
 		slog.Info("rooms closed", "count", n)
 	}
+	s.rooms.PassOn(now)
 	n, err := s.store.Expire(now)
 	if err != nil {
 		slog.Error("expiring sets", "err", err)

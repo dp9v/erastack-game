@@ -32,6 +32,7 @@ var (
 	ErrConnected     = errors.New("player_connected")
 	ErrTooManyRooms  = errors.New("too_many_rooms")
 	ErrUnknownAction = errors.New("unknown_action")
+	ErrPlayerOffline = errors.New("player_offline")
 )
 
 type member struct {
@@ -44,10 +45,14 @@ type Room struct {
 	mu  sync.Mutex
 	lim limits.Limits
 
-	code      string
-	ip        string
+	code string
+	ip   string
+	// Control starts with whoever holds hostToken, the creator's browser. Once
+	// handed over it belongs to the player hostID, and the token gives nothing.
 	hostToken string
-	hostID    string // the host's player, or "" if they only host
+	hostID    string // the host's player, or "" if the creator only hosts
+	handed    bool
+	hostAway  time.Time // since when no connection has control, or zero
 	public    bool
 	closesAt  time.Time
 	closed    bool
@@ -99,7 +104,7 @@ func cleanName(s string) (string, error) {
 func newRoom(code string, o Options, set *cardset.Set, dir, ip string, now time.Time, lim limits.Limits) *Room {
 	r := &Room{
 		lim: lim, code: code, ip: ip, hostToken: rand.Text(), public: o.Public,
-		closesAt: now.Add(lim.RoomTTL), set: set, dir: dir, images: map[string]string{},
+		closesAt: now.Add(lim.RoomTTL), hostAway: now, set: set, dir: dir, images: map[string]string{},
 		maxPlayer: o.MaxPlayers, perPlayer: o.CardsPerPlayer,
 		names: map[string]string{}, watchers: map[*Watcher]struct{}{},
 	}
@@ -177,7 +182,7 @@ func same(a, b string) bool { return subtle.ConstantTimeCompare([]byte(a), []byt
 type Watcher struct {
 	room     *Room
 	memberID string
-	host     bool
+	creator  bool          // holds hostToken
 	changed  chan struct{} // holds at most one pending update
 }
 
@@ -190,7 +195,7 @@ func (r *Room) Watch(playerToken, hostToken string) (*Watcher, error) {
 	if r.closed {
 		return nil, ErrNotFound
 	}
-	w := &Watcher{room: r, host: same(hostToken, r.hostToken), changed: make(chan struct{}, 1)}
+	w := &Watcher{room: r, creator: same(hostToken, r.hostToken), changed: make(chan struct{}, 1)}
 	for _, m := range r.members {
 		if same(playerToken, m.token) {
 			if m.conns >= maxConnsPerPlayer {
@@ -200,17 +205,18 @@ func (r *Room) Watch(playerToken, hostToken string) (*Watcher, error) {
 			w.memberID = m.id
 		}
 	}
-	if w.memberID == "" && !w.host && r.viewers() >= r.lim.Viewers {
+	if w.memberID == "" && !w.creator && r.viewers() >= r.lim.Viewers {
 		return nil, ErrFull
 	}
 	r.watchers[w] = struct{}{}
+	r.trackHost()
 	r.notify()
 	return w, nil
 }
 
 func (r *Room) viewers() (n int) {
 	for w := range r.watchers {
-		if !w.host && r.member(w.memberID) == nil {
+		if !r.isHost(w) && r.member(w.memberID) == nil {
 			n++
 		}
 	}
@@ -225,7 +231,58 @@ func (w *Watcher) Close() {
 	if m := r.member(w.memberID); m != nil {
 		m.conns--
 	}
+	r.trackHost()
 	r.notify()
+}
+
+func (r *Room) isHost(w *Watcher) bool {
+	if r.handed {
+		return w.memberID != "" && w.memberID == r.hostID
+	}
+	return w.creator
+}
+
+// trackHost notes when the last connection with control goes, and forgets it
+// when one comes back.
+func (r *Room) trackHost() {
+	for w := range r.watchers {
+		if r.isHost(w) {
+			r.hostAway = time.Time{}
+			return
+		}
+	}
+	if r.hostAway.IsZero() {
+		r.hostAway = time.Now()
+	}
+}
+
+func (r *Room) giveHost(id string) {
+	r.hostID, r.handed = id, true
+	r.trackHost()
+}
+
+// nextHost is the connected player who joined first, or nil.
+func (r *Room) nextHost() *member {
+	for _, m := range r.members {
+		if m.conns > 0 && m.id != r.hostID {
+			return m
+		}
+	}
+	return nil
+}
+
+// passOn hands control to another player when the host has been away too long.
+// It stays with them when the earlier host comes back.
+func (r *Room) passOn(now time.Time) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.closed || r.hostAway.IsZero() || now.Sub(r.hostAway) < r.lim.HostAway {
+		return
+	}
+	if m := r.nextHost(); m != nil {
+		r.giveHost(m.id)
+		r.notify()
+	}
 }
 
 func (r *Room) notify() {
@@ -291,7 +348,7 @@ func (r *Room) do(w *Watcher, a Action) error {
 		return r.game.Place(w.memberID, a.CardID, a.Slot)
 	}
 
-	if !w.host {
+	if !r.isHost(w) {
 		return ErrNotHost
 	}
 	switch a.Type {
@@ -299,6 +356,16 @@ func (r *Room) do(w *Watcher, a Action) error {
 		return r.remove(a.PlayerID)
 	case "start":
 		return r.start()
+	case "handover":
+		m := r.member(a.PlayerID)
+		if m == nil {
+			return game.ErrUnknownPlayer
+		}
+		if m.conns == 0 {
+			return ErrPlayerOffline
+		}
+		r.giveHost(m.id)
+		return nil
 	}
 	if r.game == nil {
 		return ErrNotStarted
@@ -337,6 +404,16 @@ func (r *Room) remove(id string) error {
 	r.members = slices.DeleteFunc(r.members, func(m *member) bool { return m.id == id })
 	if r.hostID == id {
 		r.hostID = ""
+		if r.handed {
+			// Someone must stay in control. With nobody to take it, it goes back
+			// to the creator's browser.
+			if m := r.nextHost(); m != nil {
+				r.hostID = m.id
+			} else {
+				r.handed = false
+			}
+		}
+		r.trackHost()
 	}
 	return nil
 }

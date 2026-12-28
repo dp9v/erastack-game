@@ -160,12 +160,25 @@ legend { font-weight: 600; padding: 0; margin-bottom: .4rem; }
   display: flex; flex-direction: column; width: var(--w); min-height: 196px; padding: 0; overflow: hidden; flex: none; text-align: left;
   border: 0; border-radius: 6px; background: var(--panel); color: var(--ink); box-shadow: 0 0 0 1px var(--edge), 0 3px 8px #5b3a2540;
 }
+.card-box { position: relative; display: flex; flex: none; }
+.zoom { position: absolute; top: 0; right: 0; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--main); }
+.zoom svg { width: 32px; height: 32px; padding: 6px; border-radius: 50%; background: var(--panel); box-shadow: 0 0 0 1px var(--edge); fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.zoom:hover svg { background: var(--tint); }
+.card-view { width: min(26rem, 100vw - 2rem); max-height: calc(100dvh - 2rem); padding: 0; border: 1px solid var(--edge); border-radius: 8px; background: var(--panel); color: var(--ink); }
+.card-view::backdrop { background: #213a38b3; }
+.card-view > div { display: grid; gap: .8rem; padding: 1rem; }
+.card-view img { width: 100%; max-height: 60dvh; object-fit: contain; }
+.card-view p { margin: 0; font-size: 1.15rem; overflow-wrap: anywhere; }
+.card-view .card-date { border-radius: 6px; }
 .card img { width: 100%; height: 84px; flex: none; object-fit: cover; border-bottom: 1px solid var(--edge); }
 .card img.stock { object-position: bottom; }
-.card-text { flex: 1; padding: .6rem .7rem; font-size: .92rem; line-height: 1.3; font-weight: 500; overflow-wrap: break-word; hyphens: auto; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; line-clamp: 4; overflow: hidden; }
+/* The box is exactly as tall as its lines: in a taller one, or in padding, the next line would show. The borders are
+   the space above and below. */
+.card-text { flex: none; margin-bottom: auto; padding: 0 .7rem; border: solid transparent; border-width: .6rem 0; font-size: .92rem; line-height: 1.3; font-weight: 500; overflow-wrap: break-word; hyphens: auto; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; line-clamp: 4; overflow: hidden; }
 .card img.stock + .card-text { -webkit-line-clamp: 7; line-clamp: 7; }
 .card-date { padding: .4rem .7rem; background: var(--layer); color: var(--on-dark); font: 700 1.1rem/1.2 var(--display); }
-button.card { transition: transform .15s; }
+button.card, .card + .zoom { transition: transform .15s; }
+button.card.selected + .zoom { transform: translateY(-10px); }
 button.card.selected { transform: translateY(-10px); box-shadow: 0 0 0 4px var(--wax), 0 8px 18px #5b3a2555; }
 .card.good { box-shadow: 0 0 0 4px var(--gold), 0 3px 8px #5b3a2540; }
 
@@ -179,6 +192,7 @@ button.card.selected { transform: translateY(-10px); box-shadow: 0 0 0 4px var(-
 .players .off { outline: 2px dashed var(--bad); outline-offset: -2px; }
 .last { display: flex; gap: .8rem; align-items: center; margin: .2rem clamp(1rem, 4vw, 2rem) .6rem; padding: .6rem .9rem; border-radius: 8px; }
 .last > div { display: grid; min-width: 0; overflow-wrap: anywhere; }
+.thumb { flex: none; padding: 0; border: 0; border-radius: 8px; background: none; cursor: zoom-in; }
 .last img { width: 56px; height: 56px; object-fit: cover; border-radius: 8px; }
 .last.good { background: var(--good-bg); }
 .last.bad { background: var(--bad-bg); }

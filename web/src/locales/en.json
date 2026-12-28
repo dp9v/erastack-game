@@ -79,6 +79,12 @@
     "waiting_one": "Waiting for {{count}} player to be ready.",
     "waiting_other": "Waiting for {{count}} players to be ready."
   },
+  "card": {
+    "title": "Card",
+    "open": "Open the card “{{text}}”",
+    "enlarge": "Show the whole card",
+    "close": "Close"
+  },
   "game": {
     "you": "you",
     "yourTurn": "Your turn. Pick a card from your hand.",

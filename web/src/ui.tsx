@@ -1,5 +1,5 @@
 import { copyText } from './clipboard'
-import { createContext, useCallback, useContext, useEffect, useState, type CSSProperties, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ApiError, type Config, type EventDate } from './api'
 import clock from './assets/clock.svg'
@@ -116,22 +116,61 @@ export function EventCard(props: {
   mark?: 'good' | 'bad'
   onClick?: () => void
 }) {
-  const { i18n } = useTranslation()
+  const { t, i18n } = useTranslation()
   const { text, lang, image, date, selected, mark, onClick } = props
+  const [open, setOpen] = useState(false)
   const Tag = onClick ? 'button' : 'div'
   // Only revealed cards get a colour: it would give the era away.
   const style = date && ({ '--layer': `var(--s${stratum(date)})` } as CSSProperties)
+  // The button to open the card is next to it, so that it never picks the card.
   return (
-    <Tag
-      className={['card', date && 'open', selected && 'selected', mark].filter(Boolean).join(' ')}
-      style={style}
-      onClick={onClick}
-      aria-pressed={onClick ? !!selected : undefined}
+    <div className="card-box">
+      <Tag
+        className={['card', date && 'open', selected && 'selected', mark].filter(Boolean).join(' ')}
+        style={style}
+        onClick={onClick}
+        aria-pressed={onClick ? !!selected : undefined}
+      >
+        <img className={image ? undefined : 'stock'} src={image || clock} alt="" draggable={false} />
+        <span className="card-text" lang={lang}>{text}</span>
+        {date && <span className="card-date">{formatDate(date, i18n.language)}</span>}
+      </Tag>
+      <button type="button" className="zoom" aria-label={t('card.open', { text })} title={t('card.enlarge')} onClick={() => setOpen(true)}>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M10.5 4a6.5 6.5 0 1 1 0 13 6.5 6.5 0 0 1 0-13zM15.5 15.5 20 20M10.5 8v5M8 10.5h5" />
+        </svg>
+      </button>
+      {open && <CardView text={text} lang={lang} image={image} date={date} onClose={() => setOpen(false)} />}
+    </div>
+  )
+}
+
+/** A whole card, large: all of its text and the picture as it is. */
+export function CardView(props: { text: string; lang: string; image?: string; date?: EventDate; onClose: () => void }) {
+  const { t, i18n } = useTranslation()
+  const { text, lang, image, date, onClose } = props
+  const dialog = useRef<HTMLDialogElement>(null)
+  useEffect(() => {
+    if (!dialog.current?.open) dialog.current?.showModal()
+  }, [])
+  return (
+    <dialog
+      ref={dialog}
+      className="card-view"
+      aria-label={t('card.title')}
+      onClose={onClose}
+      // A click on the dialog itself, not on what is in it, is a click beside the card.
+      onClick={(e) => e.target === e.currentTarget && e.currentTarget.close()}
     >
-      <img className={image ? undefined : 'stock'} src={image || clock} alt="" draggable={false} />
-      <span className="card-text" lang={lang}>{text}</span>
-      {date && <span className="card-date">{formatDate(date, i18n.language)}</span>}
-    </Tag>
+      <div style={date && ({ '--layer': `var(--s${stratum(date)})` } as CSSProperties)}>
+        {image && <img src={image} alt="" />}
+        <p lang={lang}>{text}</p>
+        {date && <span className="card-date">{formatDate(date, i18n.language)}</span>}
+        <button type="button" className="button quiet" autoFocus onClick={() => dialog.current?.close()}>
+          {t('card.close')}
+        </button>
+      </div>
+    </dialog>
   )
 }
 

@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import type { Move, RoomState } from '../api'
 import { formatDate } from '../dates'
-import { EventCard } from '../ui'
+import { CardView, EventCard } from '../ui'
 import type { Act } from '../useRoom'
 
 /** lang is the language of the cards, which every player picks separately. */
@@ -77,7 +77,7 @@ export function Game({ state, act, lang }: { state: RoomState; act: Act; lang: s
       </ol>
 
       {state.phase === 'finished' && <Result state={state} act={act} />}
-      {last && <LastMove move={last} state={state} lang={lang} image={image(last.card.image)} />}
+      {last && <LastMove key={last.card.id} move={last} state={state} lang={lang} image={image(last.card.image)} />}
 
       <p className={`status${myTurn ? ' mine' : ''}`} role="status">
         {status}
@@ -136,9 +136,15 @@ function LastMove({ move, state, image, lang }: { move: Move; state: RoomState; 
   const before = line[move.index - 1]
   const after = line[move.index]
   const where = before && after ? 'between' : after ? 'before' : 'after'
+  const [open, setOpen] = useState(false)
   return (
     <section className={`last ${move.correct ? 'good' : 'bad'}`} aria-live="polite">
-      {image && <img src={image} alt="" />}
+      {image && (
+        <button type="button" className="thumb" aria-label={t('card.open', { text: move.card.text[lang] })} title={t('card.enlarge')} onClick={() => setOpen(true)}>
+          <img src={image} alt="" />
+        </button>
+      )}
+      {open && <CardView text={move.card.text[lang]!} lang={lang} image={image} date={move.card.date} onClose={() => setOpen(false)} />}
       <div>
         <strong>{t(move.correct ? 'game.correct' : 'game.wrong', { name: move.player })}</strong>
         <span>

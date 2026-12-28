@@ -92,6 +92,32 @@ test('players see the same cards in different languages', async ({ page: ann, br
   await expect(ann.locator('.rail .card')).toHaveText(/Событие/)
 })
 
+test('a card is opened large without making a move', async ({ page: ann, browser, contextOptions, baseURL }) => {
+  const room = await createRoom(ann, { name: 'Ann', cards: 2 })
+  const bob = await newPage(browser, { ...contextOptions, baseURL })
+  await joinRoom(bob, room, 'Bob')
+  await ann.getByRole('button', { name: 'Start the game' }).click()
+  const dialog = bob.getByRole('dialog')
+
+  // A card in the hand: the whole text and picture, and no date.
+  const card = bob.locator('.hand .card').first()
+  const text = await card.innerText()
+  await bob.locator('.hand').getByRole('button', { name: /^Open the card/ }).first().click()
+  await expect(dialog.locator('p')).toHaveText(text)
+  await expect(dialog.locator('img')).toBeVisible()
+  await expect(dialog.locator('.card-date')).toHaveCount(0)
+  await fitsWidth(bob)
+  await bob.keyboard.press('Escape')
+  await expect(dialog).toHaveCount(0)
+  await expect(card).toHaveAttribute('aria-pressed', 'false')
+
+  // A card on the timeline shows its date, and closes with the button.
+  await bob.locator('.rail').getByRole('button', { name: /^Open the card/ }).click()
+  await expect(dialog.locator('.card-date')).toHaveText(/\d{4}/)
+  await dialog.getByRole('button', { name: 'Close' }).click()
+  await expect(dialog).toHaveCount(0)
+})
+
 test('unknown rooms and other languages', async ({ page }) => {
   await page.goto('/room/ZZZZZZ')
   await expect(page.getByRole('heading', { name: 'This room is closed' })).toBeVisible()

@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { copyText } from '../clipboard'
 import { ApiError } from '../api'
 import { formatDate } from '../dates'
 import {
@@ -58,14 +59,14 @@ function Prompt({ text }: { text: string }) {
   return (
     <>
       <Field label={t('import.prompt')}>
-        {/* Browsers without a secure connection cannot copy, so the text can also be selected. */}
+        {/* The text can also be selected by hand if the browser refuses to copy. */}
         <textarea className="code-text" readOnly rows={8} value={text} onFocus={(e) => e.target.select()} />
       </Field>
       <div className="row">
         <button
-          className="button"
+          className="button compact"
           onClick={() =>
-            navigator.clipboard?.writeText(text).then(
+            copyText(text).then(
               () => setCopied(text),
               () => {},
             )

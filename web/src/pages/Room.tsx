@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router'
+import { copyText } from '../clipboard'
 import { ApiError, type RoomState } from '../api'
 import { clock } from '../dates'
 import { languageName, pickLanguage } from '../languages'
@@ -85,9 +86,9 @@ function LobbyView({ state, act, join }: { state: RoomState; act: Act; join: (na
         <span className="muted">{t('room.code')}</span>
         <output className="big-code">{state.code}</output>
         <button
-          className="button quiet"
+          className="button quiet compact"
           onClick={() =>
-            navigator.clipboard?.writeText(link).then(
+            copyText(link).then(
               () => setCopied(true),
               () => {},
             )

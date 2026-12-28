@@ -103,7 +103,14 @@ function App() {
           }
         />
       </Routes>
-      <footer className="foot">Erastack {config.version}</footer>
+      <footer className="foot">
+        <span>Erastack {config.version}</span>
+        {' · '}
+        {/* A new tab, so that nobody drops out of a game. */}
+        <a href="https://dp9v.github.io" target="_blank" rel="noreferrer">
+          {t('developedBy', { name: 'dp9v' })}
+        </a>
+      </footer>
     </AppContext>
   )
 }

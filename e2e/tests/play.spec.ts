@@ -59,6 +59,26 @@ test('the host pauses, skips and removes players', async ({ page: ann, browser, 
   await expect(bob.getByText('You are watching this game.')).toBeVisible()
 })
 
+test('the host hands the room over to another player', async ({ page: ann, browser, contextOptions, baseURL }) => {
+  const room = await createRoom(ann, { name: 'Ann', cards: 1 })
+  const bob = await newPage(browser, { ...contextOptions, baseURL })
+  await joinRoom(bob, room, 'Bob')
+  for (const p of [ann, bob]) p.on('dialog', (d) => d.accept())
+  await ann.getByRole('button', { name: 'Make host' }).click()
+  await expect(bob.getByRole('button', { name: 'Start the game' })).toBeVisible()
+  await expect(ann.getByRole('button', { name: 'Start the game' })).toHaveCount(0)
+  await fitsWidth(bob)
+
+  // The creator is now an ordinary player, also after a reload.
+  await ann.reload()
+  await ann.getByRole('button', { name: "I'm ready" }).click()
+  await bob.getByRole('button', { name: 'Start the game' }).click()
+  await bob.getByText('Manage the game').click()
+  await bob.getByRole('button', { name: 'Make host' }).click()
+  await expect(ann.getByText('Manage the game')).toBeVisible()
+  await expect(bob.getByText('Manage the game')).toHaveCount(0)
+})
+
 test('strangers find a public room on the home page', async ({ page: ann, browser, contextOptions, baseURL }) => {
   const room = await createRoom(ann, { name: 'Ann', cards: 1, open: true })
   const bob = await newPage(browser, { ...contextOptions, baseURL })

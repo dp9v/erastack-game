@@ -20,6 +20,10 @@ Items marked **(proposed)** are not approved yet. Each one needs the owner's app
 - Every registered user is a set owner. No grant from the administrator is needed.
 - Anyone, with or without an account, can use the card editor and download a set as a ZIP.
 - A room creator is recognised by a secret kept in their browser, which gives them control of that room.
+- Whoever has control is the host. The host can hand control to any connected player. After that the creator's secret no
+  longer counts, and only the new host can hand control back.
+- When the host has been disconnected for 2 minutes, control passes by itself to the connected player who joined first.
+  It stays with them when the earlier host returns. A host who leaves the lobby passes it on at once.
 - Accounts use a username and password, with no email.
 - Users change their own password by entering the old one and the new one twice, which logs them out on every other device. Accounts made by a
   social login have no password.

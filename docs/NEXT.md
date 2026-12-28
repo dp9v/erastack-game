@@ -13,7 +13,6 @@ Problems found in the first version, and things that could not be tested without
 | # | Change | Why | Done when | Size |
 |---|---|---|---|---|
 | 1.1 | Choose a username at the first social login | The name from Google, Yandex, Microsoft or Facebook, often a real name, becomes the username, and it is shown on public sets | A new social user picks a name before the account is created | S |
-| 1.3 | Let a room survive without its creator | Only the creator can start, skip or remove. If they leave, a game can be stuck until the room closes | The creator can hand over control, and it passes on by itself after a long absence | M |
 | 1.5 | Delete your own account | Accounts can only be blocked | A user deletes the account and its private sets. To decide: what happens to public sets | M |
 | 1.6 | Limit saved sets per account | One account can use up the upload space of the whole server | A limit in `.env`, shown on My sets | S |
 | 1.7 | Reserve upload space exactly | Up to four uploads at once rely on the same free space, so the cap can be exceeded | Parallel uploads cannot pass the cap | S |
@@ -61,6 +60,6 @@ must also be set to public on GitHub, and the name checked in trademark database
 
 1. Merge the first version.
 2. 1.1: small, and noticed by the first users.
-3. 1.3, 1.6, 1.7 and 1.8: needed once strangers can join.
+3. 1.6, 1.7 and 1.8: needed once strangers can join.
 4. 1.9, then 1.5, and open the game to the public.
 5. Choose from stages 2 to 4 by what players ask for.

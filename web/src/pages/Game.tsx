@@ -5,6 +5,7 @@ import type { Move, RoomState } from '../api'
 import { formatDate } from '../dates'
 import { CardView, EventCard } from '../ui'
 import type { Act } from '../useRoom'
+import { HandOver } from './HandOver'
 
 /** lang is the language of the cards, which every player picks separately. */
 export function Game({ state, act, lang }: { state: RoomState; act: Act; lang: string }) {
@@ -120,7 +121,7 @@ export function Game({ state, act, lang }: { state: RoomState; act: Act; lang: s
 
       <div className="below">
         <span className="muted">{t('game.deck', { count: state.deck })}</span>
-        {state.isHost && playing && <HostControls state={state} act={act} />}
+        {state.isHost && <HostControls state={state} act={act} />}
         <details>
           <summary>{t('game.log')}</summary>
           <Log moves={moves} lang={lang} />
@@ -176,24 +177,28 @@ function Result({ state, act }: { state: RoomState; act: Act }) {
 
 function HostControls({ state, act }: { state: RoomState; act: Act }) {
   const { t } = useTranslation()
+  const playing = state.phase === 'playing'
   return (
     <details>
       <summary>{t('game.manage')}</summary>
       <div className="stack">
-        <button className="button quiet" onClick={() => act({ type: 'pause', on: !state.paused })}>
-          {state.paused ? t('game.resume') : t('game.pause')}
-        </button>
+        {playing && (
+          <button className="button quiet" onClick={() => act({ type: 'pause', on: !state.paused })}>
+            {state.paused ? t('game.resume') : t('game.pause')}
+          </button>
+        )}
         <ul className="list">
           {state.playerList.map((p) => (
             <li key={p.id}>
               <strong>{p.name}</strong>
-              <span>
-                {!p.connected && p.id === state.turn && !state.paused && (
+              <span className="actions">
+                {p.id !== state.you && <HandOver player={p} act={act} />}
+                {playing && !p.connected && p.id === state.turn && !state.paused && (
                   <button className="link" onClick={() => act({ type: 'skip', playerId: p.id })}>
                     {t('game.skip')}
                   </button>
                 )}
-                {p.id !== state.you && (
+                {playing && p.id !== state.you && (
                   <button
                     className="link"
                     onClick={() => confirm(t('game.removeSure', { name: p.name })) && act({ type: 'remove', playerId: p.id })}

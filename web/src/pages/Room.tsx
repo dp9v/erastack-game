@@ -7,6 +7,7 @@ import { languageName, pickLanguage } from '../languages'
 import { ErrorNote, Field, useTask, CopyButton } from '../ui'
 import { useRoom, type Act } from '../useRoom'
 import { Game } from './Game'
+import { HandOver } from './HandOver'
 
 export function Room() {
   const code = (useParams().code ?? '').toUpperCase()
@@ -124,9 +125,12 @@ function LobbyView({ state, act, join }: { state: RoomState; act: Act; join: (na
               </span>
             </div>
             {state.isHost && p.id !== state.you && (
-              <button className="link" onClick={() => act({ type: 'remove', playerId: p.id })}>
-                {t('room.remove')}
-              </button>
+              <span className="actions">
+                <HandOver player={p} act={act} />
+                <button className="link" onClick={() => act({ type: 'remove', playerId: p.id })}>
+                  {t('room.remove')}
+                </button>
+              </span>
             )}
           </li>
         ))}

@@ -213,3 +213,80 @@ func TestCreateLimits(t *testing.T) {
 		t.Error("private rooms must not be listed")
 	}
 }
+
+func TestHandOver(t *testing.T) {
+	m, dir := manager(t)
+	tok, _ := m.Create(Options{MaxPlayers: 3, CardsPerPlayer: 1, Name: "Ann"}, deck(9), dir, "ip", now)
+	r, _ := m.Get(tok.Code)
+	bobToken, _ := r.Join("Bob")
+	cidToken, _ := r.Join("Cid")
+	ann, bob := watch(t, r, tok.Player, tok.Host), watch(t, r, bobToken, "")
+
+	refuse(t, bob, Action{Type: "handover", PlayerID: bob.memberID}, ErrNotHost)
+	refuse(t, ann, Action{Type: "handover", PlayerID: "nobody"}, game.ErrUnknownPlayer)
+	refuse(t, ann, Action{Type: "handover", PlayerID: r.members[2].id}, ErrPlayerOffline)
+	do(t, ann, Action{Type: "handover", PlayerID: bob.memberID})
+	if !state(t, bob).IsHost || state(t, ann).IsHost || !state(t, ann).List[1].Host {
+		t.Error("control must move to Bob")
+	}
+	// The creator's secret gives nothing any more.
+	refuse(t, watch(t, r, "", tok.Host), Action{Type: "start"}, ErrNotHost)
+
+	// Now the earlier host has to be ready, and can get control back.
+	cid := watch(t, r, cidToken, "")
+	do(t, cid, Action{Type: "ready", On: true})
+	refuse(t, bob, Action{Type: "start"}, ErrNotReady)
+	do(t, bob, Action{Type: "handover", PlayerID: ann.memberID})
+	if !state(t, ann).IsHost {
+		t.Error("control must move back")
+	}
+
+	// A host who leaves passes it to whoever joined first.
+	do(t, ann, Action{Type: "handover", PlayerID: bob.memberID})
+	do(t, bob, Action{Type: "leave"})
+	if !state(t, ann).IsHost {
+		t.Error("Ann joined first")
+	}
+}
+
+func TestPassOnWhenHostIsAway(t *testing.T) {
+	m, dir := manager(t)
+	tok, _ := m.Create(Options{MaxPlayers: 3, CardsPerPlayer: 1}, deck(9), dir, "ip", time.Now())
+	r, _ := m.Get(tok.Code)
+	aToken, _ := r.Join("A")
+	bToken, _ := r.Join("B")
+	host := watch(t, r, "", tok.Host)
+	a, b := watch(t, r, aToken, ""), watch(t, r, bToken, "")
+	later := func(d time.Duration) { m.PassOn(time.Now().Add(d)) }
+
+	later(time.Hour)
+	if !state(t, host).IsHost {
+		t.Fatal("a connected host keeps control")
+	}
+	host.Close()
+	later(time.Minute)
+	if state(t, a).IsHost {
+		t.Fatal("too early")
+	}
+	// Coming back starts the wait again.
+	host = watch(t, r, "", tok.Host)
+	later(time.Hour)
+	host.Close()
+	later(2 * time.Minute)
+	if !state(t, a).IsHost || state(t, b).IsHost {
+		t.Fatal("A joined first")
+	}
+	if back := watch(t, r, "", tok.Host); state(t, back).IsHost {
+		t.Error("control stays with the new host")
+	}
+
+	// Offline players are passed over, and with nobody there it waits.
+	a.Close()
+	b.Close()
+	later(time.Hour)
+	b = watch(t, r, bToken, "")
+	later(time.Hour)
+	if !state(t, b).IsHost {
+		t.Error("B is the only one connected")
+	}
+}

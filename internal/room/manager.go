@@ -176,6 +176,13 @@ func (m *Manager) Expire(now time.Time) int {
 	return n
 }
 
+// PassOn moves control of rooms whose host has been away too long.
+func (m *Manager) PassOn(now time.Time) {
+	for _, r := range m.all() {
+		r.passOn(now)
+	}
+}
+
 // LinkImages gives a room its own names for a saved set's images, so the game
 // survives if the set is changed or removed meanwhile.
 func LinkImages(from, to string) error {

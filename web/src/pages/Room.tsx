@@ -4,7 +4,7 @@ import { Link, useParams } from 'react-router'
 import { ApiError, type RoomState } from '../api'
 import { clock } from '../dates'
 import { languageName, pickLanguage } from '../languages'
-import { ErrorNote, Field, useTask } from '../ui'
+import { ErrorNote, Field, useTask, CopyButton } from '../ui'
 import { useRoom, type Act } from '../useRoom'
 import { Game } from './Game'
 
@@ -73,7 +73,6 @@ function RoomView({ code }: { code: string }) {
 function LobbyView({ state, act, join }: { state: RoomState; act: Act; join: (name: string) => Promise<void> }) {
   const { t } = useTranslation()
   const [name, setName] = useState(localStorage.getItem('erastack:name') ?? '')
-  const [copied, setCopied] = useState(false)
   const { busy, error, run } = useTask()
   const players = state.playerList
   const me = players.find((p) => p.id === state.you)
@@ -84,18 +83,10 @@ function LobbyView({ state, act, join }: { state: RoomState; act: Act; join: (na
       <section className="invite">
         <span className="muted">{t('room.code')}</span>
         <output className="big-code">{state.code}</output>
-        <button
-          className="button quiet"
-          onClick={() =>
-            navigator.clipboard?.writeText(link).then(
-              () => setCopied(true),
-              () => {},
-            )
-          }
-        >
-          {copied ? t('room.copied') : t('room.copy')}
-        </button>
-        <small className="muted">{link}</small>
+        <div className="copy-box">
+          <span>{link}</span>
+          <CopyButton text={link} label={t('room.copy')} done={t('room.copied')} />
+        </div>
       </section>
       {!me && players.length < state.maxPlayers && (
         <form

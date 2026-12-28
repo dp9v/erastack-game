@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useId, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ApiError } from '../api'
 import { formatDate } from '../dates'
@@ -18,7 +18,7 @@ import {
 } from '../import'
 import { languageName, languageNames, languages, pickLanguage } from '../languages'
 import { cardDate, type Draft, isUsed } from '../sets'
-import { ErrorNote, Field, useApp, useTask } from '../ui'
+import { ErrorNote, Field, useApp, useTask, CopyButton } from '../ui'
 
 const maxFile = 4 << 20
 
@@ -54,25 +54,16 @@ export function ImportTools(props: Props) {
 
 function Prompt({ text }: { text: string }) {
   const { t } = useTranslation()
-  const [copied, setCopied] = useState('')
+  const id = useId()
   return (
     <>
-      <Field label={t('import.prompt')}>
-        {/* Browsers without a secure connection cannot copy, so the text can also be selected. */}
-        <textarea className="code-text" readOnly rows={8} value={text} onFocus={(e) => e.target.select()} />
-      </Field>
-      <div className="row">
-        <button
-          className="button"
-          onClick={() =>
-            navigator.clipboard?.writeText(text).then(
-              () => setCopied(text),
-              () => {},
-            )
-          }
-        >
-          {copied === text ? t('import.copied') : t('import.copy')}
-        </button>
+      <div className="field">
+        <label htmlFor={id}>{t('import.prompt')}</label>
+        <div className="prompt-box">
+          {/* The text can also be selected by hand if the browser refuses to copy. */}
+          <textarea id={id} className="code-text" readOnly rows={8} value={text} onFocus={(e) => e.target.select()} />
+          <CopyButton text={text} label={t('import.copy')} done={t('import.copied')} />
+        </div>
       </div>
       <p className="muted">{t('import.next')}</p>
     </>

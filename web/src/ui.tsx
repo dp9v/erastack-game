@@ -1,3 +1,4 @@
+import { copyText } from './clipboard'
 import { createContext, useCallback, useContext, useEffect, useState, type CSSProperties, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ApiError, type Config, type EventDate } from './api'
@@ -65,6 +66,35 @@ export function useData<T>(load: () => Promise<T>, everyMs?: number) {
     return () => clearInterval(timer)
   }, [reload, everyMs])
   return { data, error, reload }
+}
+
+export function CopyButton({ text, label, done }: { text: string; label: string; done: string }) {
+  // Remembering the text, not a flag, so that the check mark goes away when the text changes.
+  const [copied, setCopied] = useState('')
+  const ok = copied === text
+  return (
+    <>
+      <button
+        type="button"
+        className="copy"
+        aria-label={label}
+        title={ok ? done : label}
+        onClick={() =>
+          copyText(text).then(
+            () => setCopied(text),
+            () => {},
+          )
+        }
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          {ok ? <path d="M5 13l4 4L19 7" /> : <path d="M9 9h11v11H9zM5 15H4V4h11v1" />}
+        </svg>
+      </button>
+      <span className="sr-only" role="status">
+        {ok && done}
+      </span>
+    </>
+  )
 }
 
 export function Field({ label, hint, children }: { label: string; hint?: ReactNode; children: ReactNode }) {

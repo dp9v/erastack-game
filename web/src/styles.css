@@ -66,7 +66,6 @@ button:disabled { cursor: default; opacity: .5; }
 .button.big:hover:not(:disabled) { background: var(--wax-dark); }
 .button.quiet { background: transparent; color: var(--main); box-shadow: inset 0 0 0 2px var(--main); }
 .button.quiet:hover { background: #2f504c1a; }
-.button.compact { min-height: 36px; padding: .3em .8em; font-size: .9rem; }
 .link { background: none; border: 0; padding: .4em 0; min-height: 36px; color: var(--main); text-decoration: underline; cursor: pointer; }
 input:not([type=radio], [type=checkbox], [type=file]), select, textarea {
   width: 100%; min-height: 44px; padding: .5em .7em; border: 1.5px solid var(--edge); border-radius: 8px; background: var(--panel);
@@ -143,7 +142,16 @@ legend { font-weight: 600; padding: 0; margin-bottom: .4rem; }
 .card-lang select, .inline select { width: auto; color: var(--ink); }
 .room > .note { margin: .6rem clamp(1rem, 4vw, 2rem); }
 .invite { display: grid; justify-items: center; gap: .4rem; padding: 1.5rem; border: 1px solid var(--edge); border-radius: 8px; background: var(--panel); outline: 1px dashed var(--edge); outline-offset: -8px; margin-bottom: 1.5rem; text-align: center; }
-.invite small { overflow-wrap: anywhere; }
+.copy-box { display: flex; align-items: center; gap: .3rem; max-width: 100%; padding: 2px 2px 2px .7rem; border: 1.5px solid var(--edge); border-radius: 8px; }
+.copy-box > span:first-child { min-width: 0; overflow-wrap: anywhere; font-size: .85rem; color: var(--soft); text-align: left; user-select: all; }
+.copy { display: grid; place-items: center; flex: none; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 6px; background: none; color: var(--main); }
+.copy:hover, .prompt-box .copy:hover { background: var(--tint); }
+.copy svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.field > label { font-weight: 600; }
+.prompt-box { position: relative; }
+.prompt-box textarea { display: block; padding-right: 3.2rem; }
+.prompt-box .copy { position: absolute; top: 4px; right: 4px; background: var(--panel); }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .big-code { font: 800 clamp(2.4rem, 13vw, 3.6rem)/1.1 var(--display); font-variant-numeric: lining-nums; letter-spacing: .1em; margin-right: -.1em; }
 
 /* Cards */

@@ -15,7 +15,7 @@ Items marked **(proposed)** are not approved yet. Each one needs the owner's app
 | Player | No | Join a room with a name and room code |
 | Room creator | No | Create a room, then pick a public set or upload a ZIP set for that room |
 | Set owner | Yes, open registration | All of the above, plus save sets on the server and ask for them to be made public |
-| Administrator | Yes | Approve or reject sets, extend room lifetime, block users, reset passwords, remove sets |
+| Administrator | Yes | Approve or reject sets, extend the lifetime of rooms or close empty ones, block or delete users, reset passwords, remove sets |
 
 - Every registered user is a set owner. No grant from the administrator is needed.
 - Anyone, with or without an account, can use the card editor and download a set as a ZIP.
@@ -30,11 +30,17 @@ Items marked **(proposed)** are not approved yet. Each one needs the owner's app
 - People can also log in with GitHub, Google, Yandex, Microsoft or Facebook. Each provider is switched on by adding its
   keys to `.env`. A social login makes its own account; it is not joined to a password account with the same name.
 - The first administrator is created from `.env` when the server first starts.
+- The administrator can delete a user, but not their own account. Nothing of the user is left: sessions, social logins
+  and saved sets, public ones too, with their pictures. Backups and logs keep what they had.
+- A room that uses a set of a deleted user goes on with its own copy until it closes, as when a set is
+  removed.
+- Under Administration, both deleting a user and closing a room ask for confirmation first.
 
 **Room lifetime**
 - A room is fully deleted 3 hours after it is created, even if a game is still running. The set uploaded for it,
   including its images, is deleted with it. Sets saved on the server are not affected.
-- The administrator can extend a room's lifetime before it expires. A deleted room cannot be restored.
+- The administrator can extend a room's lifetime before it expires, or close a room that nobody is connected to, whether
+  host, player or viewer. A deleted room cannot be restored.
 - Each extension adds 3 hours to the closing time and can be repeated.
 - The room shows when it will close.
 
@@ -173,6 +179,10 @@ e2e/                 end-to-end tests
 samples/             card sets to try
 docs/
 ```
+
+**Build information**
+- Anyone can ask which build runs, at `GET /api/version`. It answers with `version`, such as `0.1.1-SNAPSHOT`, the
+  `commit` the build was made from and the time `builtAt`. The image builds set these.
 
 ## 6. Security and privacy
 

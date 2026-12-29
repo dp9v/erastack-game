@@ -251,6 +251,23 @@ func (s *Store) updateUser(id, query string, value any) error {
 	})
 }
 
+// DeleteUser removes the account with its sessions, social logins and saved
+// sets, public ones too.
+func (s *Store) DeleteUser(id string) error {
+	return s.deleteVersions("set_id IN (SELECT id FROM sets WHERE owner_id = ?)", []any{id}, func(tx *sql.Tx) error {
+		for _, query := range []string{
+			"DELETE FROM sets WHERE owner_id = ?",
+			"DELETE FROM identities WHERE user_id = ?",
+			"DELETE FROM sessions WHERE user_id = ?",
+		} {
+			if _, err := tx.Exec(query, id); err != nil {
+				return err
+			}
+		}
+		return one(tx.Exec("DELETE FROM users WHERE id = ?", id))
+	})
+}
+
 // one turns "no row changed" into ErrNotFound.
 func one(res sql.Result, err error) error {
 	if err != nil {

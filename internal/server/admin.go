@@ -46,6 +46,18 @@ func (s *Server) adminBlock(w http.ResponseWriter, r *http.Request, u *store.Use
 	return reply(w, logAdmin(u, s.store.SetBlocked(target.ID, in.Blocked), action, "user", target.Username))
 }
 
+// adminDeleteUser removes an account with everything it saved.
+func (s *Server) adminDeleteUser(w http.ResponseWriter, r *http.Request, u *store.User) error {
+	if r.PathValue("id") == u.ID {
+		return errForbidden // the server could be left without an administrator
+	}
+	target, err := s.store.UserByID(r.PathValue("id"))
+	if err != nil {
+		return err
+	}
+	return reply(w, logAdmin(u, s.store.DeleteUser(target.ID), "user deleted", "user", target.Username))
+}
+
 // adminPassword sets a random password for the administrator to pass on.
 func (s *Server) adminPassword(w http.ResponseWriter, r *http.Request, u *store.User) error {
 	target, err := s.store.UserByID(r.PathValue("id"))
@@ -109,4 +121,8 @@ func (s *Server) adminRooms(w http.ResponseWriter, _ *http.Request, _ *store.Use
 
 func (s *Server) adminExtend(w http.ResponseWriter, r *http.Request, u *store.User) error {
 	return reply(w, logAdmin(u, s.rooms.Extend(r.PathValue("code")), "room extended"))
+}
+
+func (s *Server) adminClose(w http.ResponseWriter, r *http.Request, u *store.User) error {
+	return reply(w, logAdmin(u, s.rooms.Delete(r.PathValue("code")), "room closed"))
 }

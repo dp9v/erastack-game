@@ -50,6 +50,9 @@ release it is `0.0.1-SNAPSHOT`. Trial versions such as `v1.1.0-rc.1` do not coun
 - `latest` does not change, and no GitHub release is created.
 - Progress is under [Actions → Snapshot](https://github.com/dp9v/erastack-game/actions/workflows/snapshot.yml).
 
+`/api/version` on a server tells which commit a snapshot was built from and when.
+[The test scenarios](test-scenarios/README.md) say what to check on a test server.
+
 To try one on a test server, set `VERSION=1.0.1-SNAPSHOT` in `.env`. Run this again after each merge to get the new image:
 
 ```bash

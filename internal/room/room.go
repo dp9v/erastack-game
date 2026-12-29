@@ -33,6 +33,7 @@ var (
 	ErrTooManyRooms  = errors.New("too_many_rooms")
 	ErrUnknownAction = errors.New("unknown_action")
 	ErrPlayerOffline = errors.New("player_offline")
+	ErrInUse         = errors.New("room_in_use")
 )
 
 type member struct {
@@ -292,6 +293,24 @@ func (r *Room) notify() {
 		default:
 		}
 	}
+}
+
+// Connected reports whether anyone has the room open: host, player or viewer.
+func (r *Room) Connected() bool {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return len(r.watchers) > 0
+}
+
+// closeIfEmpty stops new connections, unless someone is connected.
+func (r *Room) closeIfEmpty() bool {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if len(r.watchers) > 0 {
+		return false
+	}
+	r.closed = true
+	return true
 }
 
 func (r *Room) close() {

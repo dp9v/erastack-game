@@ -30,10 +30,17 @@ runs:
         images: ghcr.io/${{ github.repository }}
         tags: ${{ inputs.tags }}
         labels: org.opencontainers.image.revision=${{ inputs.revision }}
+    # Once for both platforms.
+    - id: built
+      shell: sh
+      run: echo "at=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
     - uses: docker/build-push-action@v7
       with:
         context: .
-        build-args: VERSION=${{ steps.meta.outputs.version }}
+        build-args: |
+          VERSION=${{ steps.meta.outputs.version }}
+          REVISION=${{ inputs.revision }}
+          BUILT_AT=${{ steps.built.outputs.at }}
         platforms: linux/amd64,linux/arm64
         push: true
         tags: ${{ steps.meta.outputs.tags }}

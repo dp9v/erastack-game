@@ -251,3 +251,47 @@ func TestChangePasswordAfterReset(t *testing.T) {
 		t.Errorf("got %v, want a conflict", err)
 	}
 }
+
+func TestDeleteUserLeavesNothing(t *testing.T) {
+	f := setup(t)
+	social, err := f.UserByIdentity("github", "1", []string{"bea"}, start)
+	f.ok(err)
+	f.ok(f.CreateSession("tok", social.ID, start.Add(time.Hour)))
+	// Three versions of one set: public, waiting for review and current.
+	id, err := f.CreateSet(social.ID, deck("public"), f.images(), start)
+	f.ok(err)
+	f.ok(f.Publish(id))
+	v, err := f.Set(id, Review)
+	f.ok(err)
+	f.ok(f.Approve(id, v.VersionID))
+	f.ok(f.UpdateSet(id, deck("pending"), f.images(), start))
+	f.ok(f.Publish(id))
+	f.ok(f.UpdateSet(id, deck("current"), f.images(), start))
+	_, err = f.CreateSet(social.ID, deck("private"), f.images(), start)
+	f.ok(err)
+	kept := f.create() // somebody else's
+	if n := f.dirs(); n != 5 {
+		t.Fatalf("got %d image directories", n)
+	}
+
+	f.ok(f.DeleteUser(social.ID))
+
+	for table, want := range map[string]int{"users": 1, "identities": 0, "sessions": 0, "sets": 1, "versions": 1} {
+		var n int
+		f.ok(f.db.QueryRow("SELECT count(*) FROM " + table).Scan(&n))
+		if n != want {
+			t.Errorf("%s: %d rows, want %d", table, n, want)
+		}
+	}
+	if f.dirs() != 1 || f.title(kept, Current) != "one" {
+		t.Error("only the other set and its files must stay")
+	}
+	if err := f.DeleteUser(social.ID); !errors.Is(err, ErrNotFound) {
+		t.Errorf("got %v", err)
+	}
+	again, err := f.UserByIdentity("github", "1", []string{"bea"}, start)
+	f.ok(err)
+	if again.ID == social.ID || again.Username != "bea" {
+		t.Errorf("the social login must start over: %+v", again)
+	}
+}

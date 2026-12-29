@@ -160,6 +160,26 @@ func (m *Manager) Extend(code string) error {
 	return nil
 }
 
+// Delete closes a room at once, unless someone is connected to it.
+func (m *Manager) Delete(code string) error {
+	r, err := m.Get(code)
+	if err != nil {
+		return err
+	}
+	if !r.closeIfEmpty() {
+		return ErrInUse
+	}
+	m.remove(r)
+	return nil
+}
+
+func (m *Manager) remove(r *Room) {
+	m.mu.Lock()
+	delete(m.rooms, r.code)
+	m.mu.Unlock()
+	r.close()
+}
+
 // Expire deletes rooms past their closing time, whatever they are doing.
 func (m *Manager) Expire(now time.Time) int {
 	n := 0
@@ -167,10 +187,7 @@ func (m *Manager) Expire(now time.Time) int {
 		if now.Before(r.Summary().ClosesAt) {
 			continue
 		}
-		m.mu.Lock()
-		delete(m.rooms, r.code)
-		m.mu.Unlock()
-		r.close()
+		m.remove(r)
 		n++
 	}
 	return n

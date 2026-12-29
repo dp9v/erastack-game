@@ -58,6 +58,15 @@ GitHub, Google, Yandex, Microsoft and Facebook are supported. Register an app wi
 address `<PUBLIC_URL>/api/auth/<provider>/callback` (for example `.../api/auth/github/callback`), put both keys
 in `.env` and run `docker compose up -d` again. Only the account ID and name are used; no email address is requested.
 
+## Which version runs
+
+The footer of every page shows the version. `/api/version` also gives the commit and the time it was built from, which
+tells two snapshots with the same number apart:
+
+```bash
+curl -s http://localhost:8080/api/version
+```
+
 ## Backup and restore
 
 The backup holds the database and all pictures, and can be taken while the server runs. Copy it off the server.

@@ -74,6 +74,7 @@ scripts/test.sh                                        # all tests
 
 - [Run and test locally](docs/DEVELOPMENT.md)
 - [Make a release](docs/RELEASE.md): push a tag such as `v1.0.0`
+- [Test scenarios](docs/test-scenarios/README.md): what to check on a test server after a release
 
 The coverage badges show the latest `master`. The frontend one counts only `dates.ts`, `import.ts`, `languages.ts` and `sets.ts`, the unit-tested files.
 

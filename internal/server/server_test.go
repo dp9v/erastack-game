@@ -417,12 +417,12 @@ func TestCrossSiteAndPages(t *testing.T) {
 }
 
 func TestBuildInfo(t *testing.T) {
-	want := Build{Version: "0.2.1-SNAPSHOT", Release: "0.2.0", Commit: "0123abc", BuiltAt: "2026-01-02T03:04:05Z"}
+	want := Build{Version: "0.2.1-SNAPSHOT", Commit: "0123abc", BuiltAt: "2026-01-02T03:04:05Z"}
 	a := start(t, func(c *Config) { c.Build = want })
 	guest := a.browser() // it is public
 	var got map[string]string
 	guest.call("GET", "/api/version", nil, 200, &got)
-	if len(got) != 4 || got["version"] != want.Version || got["release"] != want.Release ||
+	if len(got) != 3 || got["version"] != want.Version ||
 		got["commit"] != want.Commit || got["builtAt"] != want.BuiltAt {
 		t.Errorf("got %v", got)
 	}
@@ -496,23 +496,32 @@ func TestAdminClosesRoom(t *testing.T) {
 	}
 	defer c.CloseNow()
 	wsjson.Write(t.Context(), c, map[string]string{"playerToken": tok.PlayerToken})
-	var m struct{ Type, Error string }
-	read := func() {
-		t.Helper()
-		if err := wsjson.Read(t.Context(), c, &m); err != nil {
-			t.Fatal(err)
-		}
-	}
-	if read(); m.Type != "state" {
-		t.Fatalf("got %+v", m)
+	var m struct{ Type string }
+	if err := wsjson.Read(t.Context(), c, &m); err != nil || m.Type != "state" {
+		t.Fatalf("got %+v %v", m, err)
 	}
 	path := "/api/admin/rooms/" + tok.Code
 	guest.call("DELETE", path, nil, 401, nil)
 	user.call("DELETE", path, nil, 403, nil)
-	admin.call("DELETE", path, nil, 200, nil)
-	if read(); m.Type != "closed" || m.Error != "room_not_found" {
-		t.Fatalf("got %+v", m)
+	var refused struct{ Error string }
+	admin.call("DELETE", path, nil, 409, &refused)
+	if refused.Error != "room_in_use" {
+		t.Errorf("got %q", refused.Error)
 	}
+	guest.call("GET", "/api/rooms/"+tok.Code, nil, 200, nil)
+
+	// The server notices a closed connection a moment later.
+	c.Close(websocket.StatusNormalClosure, "")
+	rm, err := a.srv.rooms.Get(tok.Code)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for end := time.Now().Add(5 * time.Second); rm.Connected(); time.Sleep(10 * time.Millisecond) {
+		if time.Now().After(end) {
+			t.Fatal("still connected")
+		}
+	}
+	admin.call("DELETE", path, nil, 200, nil)
 	guest.call("GET", "/api/rooms/"+tok.Code, nil, 404, nil)
 	admin.call("DELETE", path, nil, 404, nil)
 	if dirs, err := os.ReadDir(filepath.Join(a.dir, "rooms")); err != nil || len(dirs) != 0 {

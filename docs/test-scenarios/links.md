@@ -10,4 +10,4 @@
 | L6 | guest | Check the footer | "Erastack" and the same `version` as `GET /api/version`; the developer link opens in a new tab |
 | L7 | guest | Switch the interface to Russian and visit every page | No untranslated or cut-off text; the choice survives a reload |
 | L8 | guest | Request `/api/health` and `/api/config` | Both answer 200 |
-| L9 (proposed) | guest | Request `/api/version` | 200 without logging in, with `version`, `release`, `commit` and `builtAt` as described in [README.md](README.md#which-build-is-tested). On a published image `commit` is a full commit ID and `builtAt` a time. A release has `release` equal to `version`; a snapshot has the earlier release, or none before the first one |
+| L9 (proposed) | guest | Request `/api/version` | 200 without logging in, with exactly `version`, `commit` and `builtAt` as described in [README.md](README.md#which-build-is-tested). On a published image `commit` is a full commit ID and `builtAt` a time |

@@ -4,7 +4,7 @@ import { createRoom, fitsWidth, login, loginAdmin, newPage, unique } from './hel
 test('the running build reports itself', async ({ page, request }) => {
   const build = await (await request.get('/api/version')).json()
   // e2e/stack.sh sets only the version.
-  expect(build).toEqual({ version: 'e2e', release: '', commit: 'unknown', builtAt: expect.stringMatching(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/) })
+  expect(build).toEqual({ version: 'e2e', commit: 'unknown', builtAt: expect.stringMatching(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/) })
   await page.goto('/')
   await expect(page.getByRole('contentinfo')).toContainText('Erastack e2e')
 })
@@ -45,6 +45,15 @@ test('the administrator deletes a user and closes a room', async ({ page, browse
   await expect(host.getByText(code).first()).toBeVisible()
   answer = true
   await room.getByRole('button', { name: 'Close' }).click()
-  await expect(room).toHaveCount(0)
+  await expect(admin.getByRole('alert')).toContainText('Someone is connected')
+  await expect(host.getByText(code).first()).toBeVisible()
+
+  await host.goto('/')
+  // The server notices that the host left a moment later.
+  await expect(async () => {
+    await room.getByRole('button', { name: 'Close' }).click({ timeout: 1000 })
+    await expect(room).toHaveCount(0, { timeout: 1000 })
+  }).toPass()
+  await host.goto(path)
   await expect(host.getByRole('heading', { name: 'This room is closed' })).toBeVisible()
 })

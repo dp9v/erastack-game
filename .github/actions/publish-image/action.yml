@@ -5,9 +5,6 @@ inputs:
   tags:
     description: Tag rules for docker/metadata-action
     required: true
-  release:
-    description: This release, or the last one before a snapshot; empty if there is none
-    default: ''
   revision:
     description: The commit that is checked out
     default: ${{ github.sha }}
@@ -42,7 +39,6 @@ runs:
         context: .
         build-args: |
           VERSION=${{ steps.meta.outputs.version }}
-          RELEASE=${{ inputs.release }}
           REVISION=${{ inputs.revision }}
           BUILT_AT=${{ steps.built.outputs.at }}
         platforms: linux/amd64,linux/arm64

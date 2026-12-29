@@ -316,6 +316,7 @@
     "not_host": "Only the host can do that.",
     "not_ready": "Not everyone is ready.",
     "player_connected": "This player is connected.",
+    "room_in_use": "Someone is connected to this room, so it cannot be closed.",
     "too_many_rooms": "Too many rooms are open. Try again later.",
     "unknown_action": "Reload the page and try again.",
     "not_enough_cards": "The set has too few cards for this many players.",

@@ -33,7 +33,6 @@ type Config struct {
 // Build says which build is running. It is public.
 type Build struct {
 	Version string `json:"version"`
-	Release string `json:"release"` // or the last one before a snapshot; "" if there is none
 	Commit  string `json:"commit"`
 	BuiltAt string `json:"builtAt"` // RFC 3339, in UTC
 }
@@ -191,7 +190,7 @@ var (
 
 var statuses = map[error]int{
 	store.ErrNotFound: 404, store.ErrTaken: 409, store.ErrConflict: 409,
-	room.ErrNotFound: 404, room.ErrFull: 409, room.ErrStarted: 409, room.ErrNameTaken: 409,
+	room.ErrNotFound: 404, room.ErrFull: 409, room.ErrStarted: 409, room.ErrNameTaken: 409, room.ErrInUse: 409,
 	room.ErrBadName: 400, room.ErrBadOptions: 400, room.ErrTooManyRooms: 429, game.ErrNotEnoughCards: 400,
 }
 

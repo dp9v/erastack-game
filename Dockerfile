@@ -18,9 +18,9 @@ COPY web/src/languages.json web/src/
 COPY --from=web /web/dist web/dist
 ARG TARGETOS TARGETARCH
 # What GET /api/version reports. Without BUILT_AT it is the time of this step.
-ARG VERSION=dev RELEASE="" REVISION=unknown BUILT_AT=""
+ARG VERSION=dev REVISION=unknown BUILT_AT=""
 RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -ldflags="-s -w \
-    -X main.version=$VERSION -X main.release=$RELEASE -X main.commit=$REVISION \
+    -X main.version=$VERSION -X main.commit=$REVISION \
     -X main.builtAt=${BUILT_AT:-$(date -u +%Y-%m-%dT%H:%M:%SZ)}" -o /erastack ./cmd/server
 
 FROM alpine:3.23

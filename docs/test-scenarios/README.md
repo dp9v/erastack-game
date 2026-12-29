@@ -31,13 +31,12 @@ Quoted messages are those of the English interface. A "set" is what `packs.md` t
 `GET /api/version` needs no login and answers, for example:
 
 ```json
-{ "version": "0.2.1-SNAPSHOT", "release": "0.2.0", "commit": "4fd1178…", "builtAt": "2026-12-29T10:00:00Z" }
+{ "version": "0.2.1-SNAPSHOT", "commit": "4fd1178…", "builtAt": "2026-12-29T10:00:00Z" }
 ```
 
 | Field | Meaning |
 |---|---|
 | `version` | A release such as `0.2.0`, a snapshot such as `0.2.1-SNAPSHOT`, or `dev` for a local build |
-| `release` | This release, or the one a snapshot comes after. Empty for a local build and before the first release |
 | `commit` | The commit it was built from, `unknown` for a local build |
 | `builtAt` | When it was built, in UTC; `unknown` for a build without Docker |
 
@@ -53,7 +52,8 @@ server may allow more.
 ## Cleaning up
 
 A run removes everything it created, also after a failure, and starts by removing `qa-` leftovers of earlier runs. Logged
-in as admin, use the buttons under Administration or these requests:
+in as admin, use the buttons under Administration or these requests. A room can be closed only when nobody is connected
+to it, so close the actors' room pages first:
 
 | Remove | Find with | Delete with |
 |---|---|---|

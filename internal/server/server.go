@@ -27,7 +27,15 @@ type Config struct {
 	Limits     limits.Limits
 	Providers  []*auth.Provider
 	Web        fs.FS
-	Version    string // of the build, shown to visitors
+	Build      Build
+}
+
+// Build says which build is running. It is public.
+type Build struct {
+	Version string `json:"version"`
+	Release string `json:"release"` // or the last one before a snapshot; "" if there is none
+	Commit  string `json:"commit"`
+	BuiltAt string `json:"builtAt"` // RFC 3339, in UTC
 }
 
 type Server struct {
@@ -78,6 +86,9 @@ func (s *Server) Handler() http.Handler {
 		return reply(w, s.store.Ping(r.Context()))
 	})
 	handle("GET /api/config", s.config)
+	handle("GET /api/version", func(w http.ResponseWriter, _ *http.Request) error {
+		return send(w, s.cfg.Build)
+	})
 
 	handle("POST /api/auth/register", s.register)
 	handle("POST /api/auth/login", s.login)
@@ -105,6 +116,7 @@ func (s *Server) Handler() http.Handler {
 	}))
 
 	handle("GET /api/admin/users", s.asAdmin(s.adminUsers))
+	handle("DELETE /api/admin/users/{id}", s.asAdmin(s.adminDeleteUser))
 	handle("POST /api/admin/users/{id}/block", s.asAdmin(s.adminBlock))
 	handle("POST /api/admin/users/{id}/password", s.asAdmin(s.adminPassword))
 	handle("GET /api/admin/sets", s.asAdmin(s.adminSets))
@@ -113,6 +125,7 @@ func (s *Server) Handler() http.Handler {
 	handle("POST /api/admin/sets/{id}/reject", s.asAdmin(s.adminReject))
 	handle("GET /api/admin/rooms", s.asAdmin(s.adminRooms))
 	handle("POST /api/admin/rooms/{code}/extend", s.asAdmin(s.adminExtend))
+	handle("DELETE /api/admin/rooms/{code}", s.asAdmin(s.adminClose))
 
 	handle("/api/", func(http.ResponseWriter, *http.Request) error { return store.ErrNotFound })
 	mux.Handle("/", spa(s.cfg.Web))

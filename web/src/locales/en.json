@@ -258,7 +258,11 @@
     "newPassword": "New password, shown only once:",
     "block": "Block",
     "unblock": "Unblock",
-    "extend": "Extend"
+    "extend": "Extend",
+    "delete": "Delete",
+    "deleteSure": "Delete {{name}} for good, with all their saved sets, public ones too?",
+    "close": "Close",
+    "closeSure": "Close room {{code}} now? Its game ends and cannot be restored."
   },
   "errors": {
     "card": "Card {{n}}",

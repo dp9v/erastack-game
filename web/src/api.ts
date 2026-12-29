@@ -160,6 +160,7 @@ export const api = {
 
   admin: {
     users: () => get<User[]>('/admin/users'),
+    deleteUser: (id: string) => request('DELETE', `/admin/users/${id}`),
     block: (id: string, blocked: boolean) => post(`/admin/users/${id}/block`, { blocked }),
     resetPassword: (id: string) => post<{ password: string }>(`/admin/users/${id}/password`),
     sets: () => get<SetInfo[]>('/admin/sets'),
@@ -169,5 +170,6 @@ export const api = {
       post(`/admin/sets/${id}/reject`, { versionId, reason }),
     rooms: () => get<RoomSummary[]>('/admin/rooms'),
     extend: (code: string) => post(`/admin/rooms/${code}/extend`),
+    close: (code: string) => request('DELETE', `/admin/rooms/${code}`),
   },
 }

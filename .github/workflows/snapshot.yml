@@ -32,11 +32,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           releases=$(gh release list --exclude-drafts --exclude-pre-releases --limit 1000 --json tagName --jq '.[].tagName')
-          version=$(echo "$releases" | .github/scripts/snapshot-version.sh)
-          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "$releases" | .github/scripts/snapshot-version.sh >> "$GITHUB_OUTPUT"
+          version=$(sed -n 's/^version=//p' "$GITHUB_OUTPUT")
           echo "Image: \`ghcr.io/$GITHUB_REPOSITORY:$version\`" >> "$GITHUB_STEP_SUMMARY"
       - uses: ./.github/actions/publish-image
         with:
           tags: type=raw,value=${{ steps.version.outputs.version }}
+          release: ${{ steps.version.outputs.release }}
           revision: ${{ github.event.workflow_run.head_sha }}
           token: ${{ github.token }}

@@ -184,6 +184,13 @@ function Users() {
                 <button className="link danger" onClick={() => task.run(() => api.admin.block(u.id, !u.blocked).then(reload))}>
                   {u.blocked ? t('admin.unblock') : t('admin.block')}
                 </button>
+                <button
+                  className="link danger"
+                  disabled={task.busy}
+                  onClick={() => confirm(t('admin.deleteSure', { name: u.username })) && task.run(() => api.admin.deleteUser(u.id).then(reload))}
+                >
+                  {t('admin.delete')}
+                </button>
               </span>
             )}
           </li>
@@ -218,9 +225,18 @@ function Rooms() {
                 ].join(' · ')}
               </span>
             </div>
-            <button className="button quiet" disabled={task.busy} onClick={() => task.run(() => api.admin.extend(r.code).then(reload))}>
-              {t('admin.extend')}
-            </button>
+            <span className="actions">
+              <button className="button quiet" disabled={task.busy} onClick={() => task.run(() => api.admin.extend(r.code).then(reload))}>
+                {t('admin.extend')}
+              </button>
+              <button
+                className="link danger"
+                disabled={task.busy}
+                onClick={() => confirm(t('admin.closeSure', { code: r.code })) && task.run(() => api.admin.close(r.code).then(reload))}
+              >
+                {t('admin.close')}
+              </button>
+            </span>
           </li>
         ))}
       </ul>

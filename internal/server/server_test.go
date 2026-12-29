@@ -13,6 +13,8 @@ import (
 	"net/http/cookiejar"
 	"net/http/httptest"
 	"net/url"
+	"os"
+	"path/filepath"
 	"strings"
 	"sync"
 	"testing"
@@ -243,8 +245,14 @@ func TestSecurityLog(t *testing.T) {
 	expect("INFO admin: user blocked admin=admin user=ann")
 	admin.call("POST", user+"/block", map[string]bool{"blocked": false}, 200, nil)
 	expect("INFO admin: user unblocked admin=admin user=ann")
+	admin.call("DELETE", "/api/admin/rooms/"+room.Code, nil, 200, nil)
+	expect("INFO admin: room closed admin=admin\n")
+	admin.call("DELETE", user, nil, 200, nil)
+	expect("INFO admin: user deleted admin=admin user=ann\n")
 	admin.call("POST", "/api/admin/users/unknown/block", map[string]bool{"blocked": true}, 404, nil)
 	admin.call("POST", "/api/admin/users/unknown/password", nil, 404, nil)
+	admin.call("DELETE", "/api/admin/users/unknown", nil, 404, nil)
+	admin.call("DELETE", "/api/admin/rooms/AAAAAA", nil, 404, nil)
 	if s := out.take(); s != "" {
 		t.Errorf("a failed action was logged: %s", s)
 	}
@@ -406,6 +414,110 @@ func TestCrossSiteAndPages(t *testing.T) {
 	}
 	b.call("GET", "/assets/gone.js", nil, 404, nil)
 	b.call("GET", "/api/nope", nil, 404, nil)
+}
+
+func TestBuildInfo(t *testing.T) {
+	want := Build{Version: "0.2.1-SNAPSHOT", Release: "0.2.0", Commit: "0123abc", BuiltAt: "2026-01-02T03:04:05Z"}
+	a := start(t, func(c *Config) { c.Build = want })
+	guest := a.browser() // it is public
+	var got map[string]string
+	guest.call("GET", "/api/version", nil, 200, &got)
+	if len(got) != 4 || got["version"] != want.Version || got["release"] != want.Release ||
+		got["commit"] != want.Commit || got["builtAt"] != want.BuiltAt {
+		t.Errorf("got %v", got)
+	}
+	var cfg struct{ Version string }
+	guest.call("GET", "/api/config", nil, 200, &cfg)
+	if cfg.Version != want.Version {
+		t.Errorf("the footer gets %q", cfg.Version)
+	}
+}
+
+// userID finds an account in the administrator's list.
+func userID(admin *browser, name string) string {
+	admin.t.Helper()
+	var users []store.User
+	admin.call("GET", "/api/admin/users", nil, 200, &users)
+	for _, u := range users {
+		if u.Username == name {
+			return u.ID
+		}
+	}
+	return ""
+}
+
+func TestAdminDeletesUser(t *testing.T) {
+	a := start(t, nil)
+	ann, bob := a.browser().login("ann", "password1", true), a.browser().login("bob", "password1", true)
+	guest, admin := a.browser(), a.browser().login("admin", "adminpass", false)
+	var public, private, kept struct{ ID string }
+	ann.call("POST", "/api/sets", setZip("Public", 5), 200, &public)
+	ann.call("POST", "/api/sets/"+public.ID+"/publish", nil, 200, nil)
+	var queue []store.SetInfo
+	admin.call("GET", "/api/admin/review", nil, 200, &queue)
+	admin.call("POST", "/api/admin/sets/"+public.ID+"/approve", decision{VersionID: queue[0].VersionID}, 200, nil)
+	ann.call("POST", "/api/sets", setZip("Private", 5), 200, &private)
+	bob.call("POST", "/api/sets", setZip("Bob's", 5), 200, &kept)
+
+	annPath := "/api/admin/users/" + userID(admin, "ann")
+	guest.call("DELETE", annPath, nil, 401, nil)
+	bob.call("DELETE", annPath, nil, 403, nil)
+	admin.call("DELETE", "/api/admin/users/"+userID(admin, "admin"), nil, 403, nil)
+	admin.call("DELETE", "/api/admin/users/unknown", nil, 404, nil)
+	admin.call("DELETE", annPath, nil, 200, nil)
+	admin.call("DELETE", annPath, nil, 404, nil)
+
+	ann.call("GET", "/api/my/sets", nil, 401, nil)
+	ann.call("POST", "/api/auth/login", credentials{"ann", "password1"}, 401, nil)
+	if userID(admin, "ann") != "" || userID(admin, "admin") == "" {
+		t.Error("the wrong account is gone")
+	}
+	var left []store.SetInfo
+	admin.call("GET", "/api/admin/sets", nil, 200, &left)
+	if len(left) != 1 || left[0].ID != kept.ID {
+		t.Errorf("got %+v", left)
+	}
+	guest.call("GET", "/api/sets", nil, 200, &left)
+	if len(left) != 0 {
+		t.Errorf("still public: %+v", left)
+	}
+	bob.call("GET", "/api/my/sets", nil, 200, nil)
+	a.browser().login("ann", "password1", true) // the name is free again
+}
+
+func TestAdminClosesRoom(t *testing.T) {
+	a := start(t, nil)
+	guest, user, admin := a.browser(), a.browser().login("ann", "password1", true), a.browser().login("admin", "adminpass", false)
+	var tok struct{ Code, PlayerToken string }
+	guest.call("POST", roomPath(twoPlayers, ""), setZip("x", 3), 200, &tok)
+	c, _, err := websocket.Dial(t.Context(), a.url+"/api/rooms/"+tok.Code+"/ws", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer c.CloseNow()
+	wsjson.Write(t.Context(), c, map[string]string{"playerToken": tok.PlayerToken})
+	var m struct{ Type, Error string }
+	read := func() {
+		t.Helper()
+		if err := wsjson.Read(t.Context(), c, &m); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if read(); m.Type != "state" {
+		t.Fatalf("got %+v", m)
+	}
+	path := "/api/admin/rooms/" + tok.Code
+	guest.call("DELETE", path, nil, 401, nil)
+	user.call("DELETE", path, nil, 403, nil)
+	admin.call("DELETE", path, nil, 200, nil)
+	if read(); m.Type != "closed" || m.Error != "room_not_found" {
+		t.Fatalf("got %+v", m)
+	}
+	guest.call("GET", "/api/rooms/"+tok.Code, nil, 404, nil)
+	admin.call("DELETE", path, nil, 404, nil)
+	if dirs, err := os.ReadDir(filepath.Join(a.dir, "rooms")); err != nil || len(dirs) != 0 {
+		t.Errorf("the uploaded set is left: %v %v", dirs, err)
+	}
 }
 
 func TestSocialLogin(t *testing.T) {

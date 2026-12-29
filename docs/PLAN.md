@@ -32,7 +32,7 @@ Items marked **(proposed)** are not approved yet. Each one needs the owner's app
 - The first administrator is created from `.env` when the server first starts.
 - The administrator can delete a user, but not their own account. Nothing of the user is left: sessions, social logins
   and saved sets, public ones too, with their pictures. Backups and logs keep what they had.
-- **(proposed)** A room that uses a set of a deleted user goes on with its own copy until it closes, as when a set is
+- A room that uses a set of a deleted user goes on with its own copy until it closes, as when a set is
   removed.
 - Under Administration, both deleting a user and closing a room ask for confirmation first.
 

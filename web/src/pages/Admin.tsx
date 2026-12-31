@@ -34,20 +34,35 @@ export function Admin() {
 function Review() {
   const { t } = useTranslation()
   const { data, error, reload } = useData(api.admin.review, 15_000)
+  // Answers are run here: the reload that follows replaces the item of a set that has a newer
+  // version, and an error kept in the item would be lost with it.
+  const task = useTask()
+  const [answered, setAnswered] = useState<string>()
+  const answer = (id: string, send: () => Promise<unknown>) => {
+    setAnswered(id)
+    task.run(() => send().finally(reload))
+  }
   return (
     <>
-      <ErrorNote error={error} />
+      {/* A set that has left the list has no item to show its error in. */}
+      <ErrorNote error={error ?? (data?.some((s) => s.id === answered) ? undefined : task.error)} />
       {data?.length === 0 && <p className="muted">{t('admin.noReview')}</p>}
       <ul className="list">
         {data?.map((s) => (
-          <ReviewItem key={s.versionId} set={s} done={reload} />
+          <ReviewItem key={s.versionId} set={s} answer={answer} answering={task.busy} error={s.id === answered ? task.error : undefined} />
         ))}
       </ul>
     </>
   )
 }
 
-function ReviewItem({ set, done }: { set: SetInfo; done: () => Promise<void> }) {
+function ReviewItem(props: {
+  set: SetInfo
+  answer: (id: string, send: () => Promise<unknown>) => void
+  answering: boolean
+  error: unknown
+}) {
+  const { set, answer, answering } = props
   const { t, i18n } = useTranslation()
   const [cards, setCards] = useState<Draft>()
   const [picked, setPicked] = useState<string>()
@@ -67,26 +82,26 @@ function ReviewItem({ set, done }: { set: SetInfo; done: () => Promise<void> }) 
         <button className="link" disabled={busy} onClick={() => run(async () => setCards(cards ? undefined : await readZip(await api.setZip(set.id, true))))}>
           {cards ? t('admin.hideCards') : t('admin.showCards')}
         </button>
-        <button className="button" disabled={busy} onClick={() => run(() => api.admin.approve(set.id, set.versionId).finally(done))}>
+        <button className="button" disabled={answering} onClick={() => answer(set.id, () => api.admin.approve(set.id, set.versionId))}>
           {t('admin.approve')}
         </button>
         <button className="button quiet" onClick={() => setReason(reason === undefined ? '' : undefined)}>
           {t('admin.reject')}
         </button>
       </span>
-      <ErrorNote error={error} />
+      <ErrorNote error={props.error ?? error} />
       {reason !== undefined && (
         <form
           className="stack wide"
           onSubmit={(e) => {
             e.preventDefault()
-            run(() => api.admin.reject(set.id, set.versionId, reason).finally(done))
+            answer(set.id, () => api.admin.reject(set.id, set.versionId, reason))
           }}
         >
           <Field label={t('admin.reason')}>
             <input value={reason} maxLength={500} autoFocus onChange={(e) => setReason(e.target.value)} />
           </Field>
-          <button className="button" disabled={busy}>
+          <button className="button" disabled={answering}>
             {t('admin.sendReject')}
           </button>
         </form>

@@ -34,6 +34,10 @@
     "haveAccount": "Already have an account? Log in"
   },
   "account": {
+    "delete": "Delete my account…",
+    "deleteSure": "Ask the administrator to delete your account and your saved sets? Nothing is deleted until the request is approved.",
+    "deletionAsked": "You asked on {{date}} to delete your account. The administrator has to approve it. Until then you can use the account as before.",
+    "cancelDeletion": "Cancel the request",
     "password": "Change password",
     "old": "Current password",
     "new": "New password",
@@ -236,6 +240,12 @@
     "deleteSure": "Delete “{{title}}” for good?"
   },
   "admin": {
+    "deletions": "Deletion requests",
+    "noDeletions": "Nobody has asked to be deleted.",
+    "asked": "asked on {{date}}",
+    "keepSets": "Public sets to keep as your own",
+    "approveDeletion": "Delete the account",
+    "approveDeletionSure": "Delete {{name}} for good? Only the ticked sets are kept, as yours.",
     "title": "Administration",
     "review": "Review",
     "sets": "Sets",
@@ -265,6 +275,7 @@
     "closeSure": "Close room {{code}} now? Its game ends and cannot be restored."
   },
   "errors": {
+    "deletion_changed": "The request or its sets have changed. Look at the list again.",
     "card": "Card {{n}}",
     "server_error": "Something went wrong on the server. Try again.",
     "offline": "No connection to the server.",

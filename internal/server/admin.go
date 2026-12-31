@@ -1,6 +1,7 @@
 package server
 
 import (
+	"errors"
 	"log/slog"
 	"net/http"
 	"unicode/utf8"
@@ -56,6 +57,51 @@ func (s *Server) adminDeleteUser(w http.ResponseWriter, r *http.Request, u *stor
 		return err
 	}
 	return reply(w, logAdmin(u, s.store.DeleteUser(target.ID), "user deleted", "user", target.Username))
+}
+
+type deletionRequest struct {
+	User *store.User      `json:"user"`
+	Sets []*store.SetInfo `json:"sets"` // the public ones, which can be kept
+}
+
+// adminDeletions lists the accounts whose users asked to have them deleted.
+func (s *Server) adminDeletions(w http.ResponseWriter, _ *http.Request, _ *store.User) error {
+	users, err := s.store.Users()
+	if err != nil {
+		return err
+	}
+	list := []deletionRequest{}
+	for _, user := range users {
+		if user.DeleteRequestedAt == nil {
+			continue
+		}
+		sets, err := s.store.PublicSetsOf(user.ID)
+		if err != nil {
+			return err
+		}
+		list = append(list, deletionRequest{user, sets})
+	}
+	return send(w, list)
+}
+
+// adminApproveDeletion deletes a requested account. The administrator can take
+// over public sets of it.
+func (s *Server) adminApproveDeletion(w http.ResponseWriter, r *http.Request, u *store.User) error {
+	var in struct {
+		Keep []string `json:"keep"`
+	}
+	if err := body(w, r, &in); err != nil {
+		return err
+	}
+	target, err := s.store.UserByID(r.PathValue("id"))
+	if err != nil {
+		return err
+	}
+	err = s.store.ApproveDeletion(target.ID, u.ID, in.Keep)
+	if errors.Is(err, store.ErrConflict) {
+		return &apiError{409, "deletion_changed"}
+	}
+	return reply(w, logAdmin(u, err, "account deletion approved", "user", target.Username, "sets kept", len(in.Keep)))
 }
 
 // adminPassword sets a random password for the administrator to pass on.

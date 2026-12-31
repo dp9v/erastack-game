@@ -14,8 +14,8 @@ Items marked **(proposed)** are not approved yet. Each one needs the owner's app
 |---|---|---|
 | Player | No | Join a room with a name and room code |
 | Room creator | No | Create a room, then pick a public set or upload a ZIP set for that room |
-| Set owner | Yes, open registration | All of the above, plus save sets on the server and ask for them to be made public |
-| Administrator | Yes | Approve or reject sets, extend the lifetime of rooms or close empty ones, block or delete users, reset passwords, remove sets |
+| Set owner | Yes, open registration | All of the above, plus save sets on the server, ask for them to be made public and ask for their account to be deleted |
+| Administrator | Yes | Approve or reject sets, extend the lifetime of rooms or close empty ones, block or delete users, approve requests to delete an account, reset passwords, remove sets |
 
 - Every registered user is a set owner. No grant from the administrator is needed.
 - Anyone, with or without an account, can use the card editor and download a set as a ZIP.
@@ -32,6 +32,10 @@ Items marked **(proposed)** are not approved yet. Each one needs the owner's app
 - The first administrator is created from `.env` when the server first starts.
 - The administrator can delete a user, but not their own account. Nothing of the user is left: sessions, social logins
   and saved sets, public ones too, with their pictures. Backups and logs keep what they had.
+- A user can ask on "My sets" for their own account to be deleted, and cancel the request. Nothing changes until the
+  administrator approves it; a request cannot be rejected. The administrator cannot ask for their own.
+- Approving deletes the account as above, except for the public sets the administrator ticks. Those become the
+  administrator's, in their public version: changes that were never approved are dropped.
 - A room that uses a set of a deleted user goes on with its own copy until it closes, as when a set is
   removed.
 - Under Administration, both deleting a user and closing a room ask for confirmation first.
@@ -274,8 +278,8 @@ docs/
 5. Game: shared timeline, own hand, whose turn it is, card counts, reveal of the last move.
 6. Result: winners, play again.
 7. Card editor.
-8. My sets (set owners), with review status, deletion dates and the Publish button.
-9. Administration: users, sets, the review queue and active rooms with their closing times.
+8. My sets (set owners), with review status, deletion dates, the Publish button and the request to delete the account.
+9. Administration: users, deletion requests, sets, the review queue and active rooms with their closing times.
 
 Every page has a footer with the version of the build (the release or snapshot number, or `dev` for a local build)
 and a link to the developer's page, <https://dp9v.github.io>.

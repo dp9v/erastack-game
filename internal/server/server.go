@@ -93,6 +93,8 @@ func (s *Server) Handler() http.Handler {
 	handle("POST /api/auth/login", s.login)
 	handle("POST /api/auth/logout", s.logout)
 	handle("POST /api/auth/password", s.asUser(s.changePassword))
+	handle("POST /api/account/deletion", s.asUser(s.requestDeletion))
+	handle("DELETE /api/account/deletion", s.asUser(s.cancelDeletion))
 	mux.HandleFunc("GET /api/auth/{provider}/start", s.socialStart)
 	mux.HandleFunc("GET /api/auth/{provider}/callback", s.socialCallback)
 
@@ -118,6 +120,8 @@ func (s *Server) Handler() http.Handler {
 	handle("DELETE /api/admin/users/{id}", s.asAdmin(s.adminDeleteUser))
 	handle("POST /api/admin/users/{id}/block", s.asAdmin(s.adminBlock))
 	handle("POST /api/admin/users/{id}/password", s.asAdmin(s.adminPassword))
+	handle("GET /api/admin/deletions", s.asAdmin(s.adminDeletions))
+	handle("POST /api/admin/deletions/{id}/approve", s.asAdmin(s.adminApproveDeletion))
 	handle("GET /api/admin/sets", s.asAdmin(s.adminSets))
 	handle("GET /api/admin/review", s.asAdmin(s.adminReview))
 	handle("POST /api/admin/sets/{id}/approve", s.asAdmin(s.adminApprove))

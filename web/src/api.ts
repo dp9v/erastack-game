@@ -13,6 +13,14 @@ export interface User {
   blocked: boolean
   createdAt: string
   hasPassword: boolean
+  /** Set while the request to delete the account waits for the administrator. */
+  deleteRequestedAt?: string
+}
+
+export interface DeletionRequest {
+  user: User
+  /** The public sets, which the administrator can take over. */
+  sets: SetInfo[]
 }
 
 export interface Config {
@@ -137,6 +145,9 @@ export const api = {
   logout: () => post('/auth/logout'),
   changePassword: (oldPassword: string, newPassword: string) => request('POST', '/auth/password', { oldPassword, newPassword }),
 
+  requestDeletion: () => request('POST', '/account/deletion'),
+  cancelDeletion: () => request('DELETE', '/account/deletion'),
+
   publicSets: () => get<SetInfo[]>('/sets'),
   mySets: () => get<SetInfo[]>('/my/sets'),
   saveSet: async (zip: Blob, id?: string) =>
@@ -163,6 +174,8 @@ export const api = {
     deleteUser: (id: string) => request('DELETE', `/admin/users/${id}`),
     block: (id: string, blocked: boolean) => post(`/admin/users/${id}/block`, { blocked }),
     resetPassword: (id: string) => post<{ password: string }>(`/admin/users/${id}/password`),
+    deletions: () => get<DeletionRequest[]>('/admin/deletions'),
+    approveDeletion: (id: string, keep: string[]) => post(`/admin/deletions/${id}/approve`, { keep }),
     sets: () => get<SetInfo[]>('/admin/sets'),
     review: () => get<SetInfo[]>('/admin/review'),
     approve: (id: string, versionId: string) => post(`/admin/sets/${id}/approve`, { versionId }),

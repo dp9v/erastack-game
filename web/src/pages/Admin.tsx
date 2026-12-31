@@ -1,13 +1,13 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Navigate } from 'react-router'
-import { api, type SetInfo } from '../api'
+import { api, type DeletionRequest, type SetInfo } from '../api'
 import { calendar, clock } from '../dates'
 import { languageNames, pickLanguage } from '../languages'
 import { cardDate, download, readZip, type Draft, type DraftCard } from '../sets'
 import { ErrorNote, EventCard, Field, LanguageTabs, useApp, useData, useTask, useText } from '../ui'
 
-const tabs = { review: Review, sets: Sets, users: Users, rooms: Rooms }
+const tabs = { review: Review, sets: Sets, users: Users, deletions: Deletions, rooms: Rooms }
 type Tab = keyof typeof tabs
 
 export function Admin() {
@@ -212,6 +212,66 @@ function Users() {
         ))}
       </ul>
     </>
+  )
+}
+
+function Deletions() {
+  const { t } = useTranslation()
+  const { data, error, reload } = useData(api.admin.deletions, 15_000)
+  // Kept here, because a refused request can have left the list.
+  const task = useTask()
+  const approve = (id: string, keep: string[]) => task.run(() => api.admin.approveDeletion(id, keep).finally(reload))
+  return (
+    <>
+      <ErrorNote error={error ?? task.error} />
+      {data?.length === 0 && <p className="muted">{t('admin.noDeletions')}</p>}
+      <ul className="list">
+        {data?.map((r) => (
+          <DeletionItem key={r.user.id} request={r} busy={task.busy} approve={approve} />
+        ))}
+      </ul>
+    </>
+  )
+}
+
+function DeletionItem({ request, busy, approve }: { request: DeletionRequest; busy: boolean; approve: (id: string, keep: string[]) => void }) {
+  const { t, i18n } = useTranslation()
+  const text = useText()
+  const [picked, setPicked] = useState<string[]>([])
+  const { user, sets } = request
+  // A set can have been removed since it was ticked.
+  const keep = sets.map((s) => s.id).filter((id) => picked.includes(id))
+  return (
+    <li>
+      <div>
+        <strong>{user.username}</strong>
+        <span className="muted">{t('admin.asked', { date: calendar(user.deleteRequestedAt!, i18n.language) })}</span>
+      </div>
+      <span className="actions">
+        <button
+          className="link danger"
+          disabled={busy}
+          onClick={() => confirm(t('admin.approveDeletionSure', { name: user.username })) && approve(user.id, keep)}
+        >
+          {t('admin.approveDeletion')}
+        </button>
+      </span>
+      {sets.length > 0 && (
+        <fieldset className="wide">
+          <legend>{t('admin.keepSets')}</legend>
+          {sets.map((s) => (
+            <label key={s.id} className="check">
+              <input
+                type="checkbox"
+                checked={picked.includes(s.id)}
+                onChange={(e) => setPicked(e.target.checked ? [...picked, s.id] : picked.filter((id) => id !== s.id))}
+              />
+              {text(s, s.title)}
+            </label>
+          ))}
+        </fieldset>
+      )}
+    </li>
   )
 }
 

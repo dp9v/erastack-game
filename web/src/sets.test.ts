@@ -9,6 +9,7 @@ import {
   download,
   emptyCard,
   emptyDraft,
+  hasText,
   isUsed,
   missing,
   readZip,
@@ -96,6 +97,23 @@ test('knows whether a draft is worth keeping', () => {
   expect(isUsed(draft())).toBe(true)
   expect(isUsed({ ...emptyDraft('en'), cards: [card()] })).toBe(true)
   expect(isUsed(emptyDraft('en'))).toBe(false)
+})
+
+test.each<[string, Partial<DraftCard>]>([
+  ['a picture', { image: new Blob() }],
+  ['a year', { year: '1969' }],
+  ['a month', { month: 7 }],
+  ['a day', { day: '20' }],
+])('keeps a draft that has only %s', (_, c) => {
+  const d = { ...emptyDraft('en'), cards: [{ ...emptyCard(), ...c }] }
+  expect(isUsed(d)).toBe(true)
+  expect(hasText(d)).toBe(false)
+})
+
+test('keeps a draft that has only a description', () => {
+  const d = { ...emptyDraft('en'), description: { en: 'About space' } }
+  expect(isUsed(d)).toBe(true)
+  expect(hasText(d)).toBe(true)
 })
 
 test('fills in what a set leaves out', async () => {

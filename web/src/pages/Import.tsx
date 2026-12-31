@@ -17,7 +17,7 @@ import {
   untranslated,
 } from '../import'
 import { languageName, languageNames, languages, pickLanguage } from '../languages'
-import { cardDate, type Draft, isUsed } from '../sets'
+import { cardDate, type Draft, hasText } from '../sets'
 import { ErrorNote, Field, useApp, useTask, CopyButton } from '../ui'
 
 const maxFile = 4 << 20
@@ -38,7 +38,7 @@ export function ImportTools(props: Props) {
         <summary>{t('import.format')}</summary>
         <FormatList draft={props.draft} />
       </details>
-      {isUsed(props.draft) && (
+      {hasText(props.draft) && (
         <details>
           <summary>{t('import.translate')}</summary>
           <Translate {...props} />
@@ -236,7 +236,7 @@ function CardsPreview({ draft, found, finish }: { draft: Draft; found: CardImpor
   const good = found.cards.filter((c) => !c.problem).length
   const bad = found.cards.length - good
   const result = applyCards(draft, found, replace)
-  const both = !replace && isUsed(draft)
+  const both = !replace && hasText(draft)
   const added = both ? found.languages.filter((l) => !draft.languages.includes(l)) : []
   const lacking = both ? draft.languages.filter((l) => !found.languages.includes(l)) : []
   const tooMany = result.cards.length > limits.cards
@@ -259,7 +259,7 @@ function CardsPreview({ draft, found, finish }: { draft: Draft; found: CardImpor
       {added.length > 0 && <p className="note">{t('import.newLanguage', { languages: languageNames(added) })}</p>}
       {lacking.length > 0 && <p className="note">{t('import.lacking', { languages: languageNames(lacking) })}</p>}
       <p className="note">{t('import.checkDates')}</p>
-      {isUsed(draft) && (
+      {hasText(draft) && (
         <fieldset>
           {[false, true].map((x) => (
             <label key={String(x)} className="check">

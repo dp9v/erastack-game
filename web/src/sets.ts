@@ -108,8 +108,12 @@ export function cardDate(c: DraftCard): EventDate | null {
 const has = (t: Texts, lang: string) => !!t[lang]?.trim()
 const described = (d: Draft) => d.languages.some((l) => has(d.description, l))
 
+/** Whether anything has been written in the draft, in any language. */
+export const hasText = (d: Draft) =>
+  [d.title, d.description, ...d.cards.map((c) => c.text)].some((t) => Object.values(t).some((x) => x.trim()))
+
 /** Whether the draft has anything worth keeping. */
-export const isUsed = (d: Draft) => [d.title, ...d.cards.map((c) => c.text)].some((t) => Object.values(t).some((x) => x.trim()))
+export const isUsed = (d: Draft) => hasText(d) || d.cards.some((c) => c.image || c.year.trim() || c.month || c.day.trim())
 
 /** How many texts still have to be written in this language. */
 export const missing = (d: Draft, lang: string) =>

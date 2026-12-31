@@ -1,7 +1,7 @@
 // Cards from pasted JSON, and prompts that make an AI chat write such JSON.
 import { ApiError } from './api'
 import { isLanguage, languages as known, type Texts } from './languages'
-import { addLanguage, cardDate, type Draft, type DraftCard, isUsed, setLanguages, toDraftCard } from './sets'
+import { addLanguage, cardDate, type Draft, type DraftCard, hasText, setLanguages, toDraftCard } from './sets'
 
 const maxTitle = 100
 const maxDescription = 1000
@@ -113,7 +113,7 @@ const isBlank = (c: DraftCard) => !c.image && !c.year.trim() && !Object.values(c
  * adding, the languages of both are combined, so some texts may be missing.
  */
 export function applyCards(d: Draft, i: CardImport, replace: boolean): Draft {
-  const languages = replace || !isUsed(d) ? i.languages : [...new Set([...d.languages, ...i.languages])]
+  const languages = replace || !hasText(d) ? i.languages : [...new Set([...d.languages, ...i.languages])]
   const cards = i.cards.filter((c) => !c.problem).map((c) => c.card)
   const base = setLanguages({ ...d, cards: replace ? cards : [...d.cards.filter((c) => !isBlank(c)), ...cards] }, languages)
   const merge = (now: Texts, add: Texts): Texts =>

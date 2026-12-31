@@ -12,16 +12,11 @@ Problems found in the first version, and things that could not be tested without
 
 | # | Change | Why | Done when | Size |
 |---|---|---|---|---|
-| 1.1 | Choose a username at the first social login | The name from Google, Yandex, Microsoft or Facebook, often a real name, becomes the username, and it is shown on public sets | A new social user picks a name before the account is created | S |
-| 1.5 | Delete your own account | Only the administrator can delete an account | A user deletes the account and its private sets. To decide: what happens to public sets | M |
-| 1.6 | Limit saved sets per account | One account can use up the upload space of the whole server | A limit in `.env`, shown on My sets | S |
-| 1.7 | Reserve upload space exactly | Up to four uploads at once rely on the same free space, so the cap can be exceeded | Parallel uploads cannot pass the cap | S |
-| 1.8 | Moderate public rooms | Strangers meet there, but names are not checked and a removed player can come straight back | A removed player cannot rejoin a room. The administrator can only close a room that nobody is connected to | M |
-| 1.9 | Trial run of a release | Social logins, image publishing and the 1 GB memory target are untested | A tagged release runs from published images, each login works, memory is measured during play | M |
-
-
-For 1.9 the owner has to provide a server with a public address, and an app registered with each login provider. The published image
-must also be set to public on GitHub, and the name checked in trademark databases (see PLAN.md).
+| 1.1 ([#24](https://github.com/dp9v/erastack-game/issues/24)) | Choose a username at the first social login | The name from Google, Yandex, Microsoft or Facebook, often a real name, becomes the username, and it is shown on public sets | A new social user picks a name before the account is created | S |
+| 1.5 ([#25](https://github.com/dp9v/erastack-game/issues/25)) | Delete your own account, after the administrator approves | Only the administrator can delete an account | A user asks for deletion, and after the administrator approves, the account and its private sets are deleted. To decide: what happens to public sets | M |
+| 1.6 ([#26](https://github.com/dp9v/erastack-game/issues/26)) | Limit saved sets per account | One account can use up the upload space of the whole server | A limit in `.env`, shown on My sets | S |
+| 1.7 ([#27](https://github.com/dp9v/erastack-game/issues/27)) | Reserve upload space exactly | Up to four uploads at once rely on the same free space, so the cap can be exceeded | Parallel uploads cannot pass the cap | S |
+| 1.8 ([#28](https://github.com/dp9v/erastack-game/issues/28)) | Moderate public rooms | Strangers meet there, but names are not checked and a removed player can come straight back | A removed player cannot rejoin a room. The administrator can only close a room that nobody is connected to | M |
 
 ## Stage 2: better play
 
@@ -62,5 +57,5 @@ must also be set to public on GitHub, and the name checked in trademark database
 1. Merge the first version.
 2. 1.1: small, and noticed by the first users.
 3. 1.6, 1.7 and 1.8: needed once strangers can join.
-4. 1.9, then 1.5, and open the game to the public.
+4. 1.5, and open the game to the public.
 5. Choose from stages 2 to 4 by what players ask for.

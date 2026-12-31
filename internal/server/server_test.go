@@ -596,3 +596,37 @@ func TestBackup(t *testing.T) {
 		t.Errorf("got %+v %v", h, err)
 	}
 }
+
+func TestAccountDeletionRequest(t *testing.T) {
+	a := start(t, nil)
+	admin := a.browser().login("admin", "adminpass", false)
+	ann := a.browser().login("ann", "password-1", true)
+	var list []struct {
+		User struct{ ID, Username string }
+		Sets []struct{ ID string }
+	}
+
+	a.browser().call("POST", "/api/account/deletion", nil, 401, nil)
+	admin.call("POST", "/api/account/deletion", nil, 403, nil)
+	ann.call("GET", "/api/admin/deletions", nil, 403, nil)
+
+	ann.call("POST", "/api/account/deletion", nil, 200, nil)
+	var config struct {
+		User struct{ DeleteRequestedAt string }
+	}
+	ann.call("GET", "/api/config", nil, 200, &config)
+	admin.call("GET", "/api/admin/deletions", nil, 200, &list)
+	if config.User.DeleteRequestedAt == "" || len(list) != 1 || list[0].User.Username != "ann" || len(list[0].Sets) != 0 {
+		t.Fatalf("%+v %+v", config, list)
+	}
+	approve := "/api/admin/deletions/" + list[0].User.ID + "/approve"
+	ann.call("POST", approve, map[string]any{}, 403, nil)
+
+	ann.call("DELETE", "/api/account/deletion", nil, 200, nil)
+	admin.call("POST", approve, map[string]any{}, 409, nil)
+
+	ann.call("POST", "/api/account/deletion", nil, 200, nil)
+	admin.call("POST", approve, map[string]any{}, 200, nil)
+	ann.call("GET", "/api/my/sets", nil, 401, nil)
+	admin.call("POST", approve, map[string]any{}, 404, nil)
+}

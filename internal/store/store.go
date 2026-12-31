@@ -124,23 +124,31 @@ type User struct {
 	CreatedAt time.Time `json:"createdAt"`
 	// HasPassword is false for an account made by a social login.
 	HasPassword bool `json:"hasPassword"`
+	// DeleteRequestedAt is set while the user's request to delete the account
+	// waits for the administrator.
+	DeleteRequestedAt *time.Time `json:"deleteRequestedAt,omitempty"`
 
 	PasswordHash string `json:"-"`
 }
 
-const userColumns = "u.id, u.username, u.password_hash, u.admin, u.blocked, u.created_at"
+const userColumns = "u.id, u.username, u.password_hash, u.admin, u.blocked, u.created_at, u.delete_requested_at"
 
 type scanner interface{ Scan(...any) error }
 
 func scanUser(row scanner) (*User, error) {
 	var u User
 	var created int64
-	err := row.Scan(&u.ID, &u.Username, &u.PasswordHash, &u.Admin, &u.Blocked, &created)
+	var requested sql.NullInt64
+	err := row.Scan(&u.ID, &u.Username, &u.PasswordHash, &u.Admin, &u.Blocked, &created, &requested)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, ErrNotFound
 	}
 	u.CreatedAt = time.Unix(created, 0).UTC()
 	u.HasPassword = u.PasswordHash != ""
+	if requested.Valid {
+		t := time.Unix(requested.Int64, 0).UTC()
+		u.DeleteRequestedAt = &t
+	}
 	return &u, err
 }
 
@@ -253,8 +261,67 @@ func (s *Store) updateUser(id, query string, value any) error {
 
 // DeleteUser removes the account with its sessions, social logins and saved
 // sets, public ones too.
-func (s *Store) DeleteUser(id string) error {
-	return s.deleteVersions("set_id IN (SELECT id FROM sets WHERE owner_id = ?)", []any{id}, func(tx *sql.Tx) error {
+func (s *Store) DeleteUser(id string) error { return s.deleteUser(id, nil, nil) }
+
+// RequestDeletion asks for the account to be deleted. Asking again keeps the
+// first date.
+func (s *Store) RequestDeletion(id string, now time.Time) error {
+	return one(s.db.Exec("UPDATE users SET delete_requested_at = coalesce(delete_requested_at, ?) WHERE id = ?", now.Unix(), id))
+}
+
+func (s *Store) CancelDeletion(id string) error {
+	return one(s.db.Exec("UPDATE users SET delete_requested_at = NULL WHERE id = ?", id))
+}
+
+// ApproveDeletion is DeleteUser for a requested deletion. The public sets named
+// in keep pass to newOwner in their public version, and everything else of them
+// is dropped. It fails with ErrConflict, changing nothing, when the request was
+// cancelled or one of those sets is no longer a public set of the user.
+func (s *Store) ApproveDeletion(id, newOwner string, keep []string) error {
+	list, err := json.Marshal(append([]string{}, keep...))
+	if err != nil {
+		return err
+	}
+	return s.deleteUser(id, keep, func(tx *sql.Tx) error {
+		var requested bool
+		err := tx.QueryRow("SELECT delete_requested_at IS NOT NULL FROM users WHERE id = ?", id).Scan(&requested)
+		if errors.Is(err, sql.ErrNoRows) {
+			return ErrNotFound
+		}
+		if err != nil {
+			return err
+		}
+		if !requested {
+			return ErrConflict
+		}
+		res, err := tx.Exec(`UPDATE sets SET owner_id = ?, current_version = public_version, review_version = NULL, reject_reason = NULL
+			WHERE owner_id = ? AND public_version IS NOT NULL AND id IN (SELECT value FROM json_each(?))`, newOwner, id, string(list))
+		if err != nil {
+			return err
+		}
+		if n, _ := res.RowsAffected(); int(n) != len(keep) {
+			return ErrConflict
+		}
+		return nil
+	})
+}
+
+// deleteUser removes the account and everything of it, apart from the public
+// versions of the sets in keep. before runs first, in the same transaction, and
+// has to give those sets another owner.
+func (s *Store) deleteUser(id string, keep []string, before func(*sql.Tx) error) error {
+	list, err := json.Marshal(append([]string{}, keep...))
+	if err != nil {
+		return err
+	}
+	where := `set_id IN (SELECT id FROM sets WHERE owner_id = ?) AND id NOT IN (
+		SELECT public_version FROM sets WHERE public_version IS NOT NULL AND id IN (SELECT value FROM json_each(?)))`
+	return s.deleteVersions(where, []any{id, string(list)}, func(tx *sql.Tx) error {
+		if before != nil {
+			if err := before(tx); err != nil {
+				return err
+			}
+		}
 		for _, query := range []string{
 			"DELETE FROM sets WHERE owner_id = ?",
 			"DELETE FROM identities WHERE user_id = ?",
@@ -379,6 +446,11 @@ func (s *Store) PendingSets() ([]*SetInfo, error) { return s.query(Review, "TRUE
 func (s *Store) AllSets() ([]*SetInfo, error)     { return s.query(Current, "TRUE") }
 func (s *Store) UserSets(userID string) ([]*SetInfo, error) {
 	return s.query(Current, "s.owner_id = ?", userID)
+}
+
+// PublicSetsOf lists the public sets of a user, as everybody sees them.
+func (s *Store) PublicSetsOf(userID string) ([]*SetInfo, error) {
+	return s.query(Public, "s.owner_id = ?", userID)
 }
 
 // Set describes one version of a set, or returns ErrNotFound if the set has no

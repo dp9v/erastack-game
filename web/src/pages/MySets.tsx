@@ -20,6 +20,7 @@ export function MySets() {
         {t('sets.make')}
       </Link>
       {config.user.hasPassword && <Password username={config.user.username} />}
+      {!config.user.admin && <Deletion requestedAt={config.user.deleteRequestedAt} />}
     </main>
   )
 }
@@ -71,6 +72,33 @@ function Password({ username }: { username: string }) {
         </button>
       </form>
     </details>
+  )
+}
+
+/** Asks the administrator to delete the account, or takes that back. */
+function Deletion({ requestedAt }: { requestedAt?: string }) {
+  const { t, i18n } = useTranslation()
+  const { reload } = useApp()
+  const task = useTask()
+  const send = (f: () => Promise<unknown>) => task.run(() => f().then(reload))
+  return (
+    <section className="account">
+      {requestedAt ? (
+        <>
+          <p className="note" role="status">
+            {t('account.deletionAsked', { date: calendar(requestedAt, i18n.language) })}
+          </p>
+          <button className="button quiet" disabled={task.busy} onClick={() => send(api.cancelDeletion)}>
+            {t('account.cancelDeletion')}
+          </button>
+        </>
+      ) : (
+        <button className="link danger" disabled={task.busy} onClick={() => confirm(t('account.deleteSure')) && send(api.requestDeletion)}>
+          {t('account.delete')}
+        </button>
+      )}
+      <ErrorNote error={task.error} />
+    </section>
   )
 }
 

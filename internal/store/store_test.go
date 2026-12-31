@@ -295,3 +295,67 @@ func TestDeleteUserLeavesNothing(t *testing.T) {
 		t.Errorf("the social login must start over: %+v", again)
 	}
 }
+
+func TestApproveDeletion(t *testing.T) {
+	f := setup(t)
+	bea, err := f.CreateUser("bea", "x", false, start)
+	f.ok(err)
+	admin, err := f.CreateUser("root", "x", true, start)
+	f.ok(err)
+	publish := func(title string) string {
+		id, err := f.CreateSet(bea.ID, deck(title), f.images(), start)
+		f.ok(err)
+		f.ok(f.Publish(id))
+		v, err := f.Set(id, Review)
+		f.ok(err)
+		f.ok(f.Approve(id, v.VersionID))
+		return id
+	}
+	keep, drop := publish("keep"), publish("drop")
+	// Changes that were never approved must not pass to the administrator.
+	f.ok(f.UpdateSet(keep, deck("waiting"), f.images(), start))
+	f.ok(f.Publish(keep))
+	f.ok(f.UpdateSet(keep, deck("unpublished"), f.images(), start))
+	private, err := f.CreateSet(bea.ID, deck("private"), f.images(), start)
+	f.ok(err)
+	unchanged := func(err, want error) {
+		t.Helper()
+		if !errors.Is(err, want) {
+			t.Fatalf("got %v, want %v", err, want)
+		}
+		sets, err := f.UserSets(bea.ID)
+		f.ok(err)
+		if len(sets) != 3 || f.dirs() != 5 {
+			t.Fatalf("got %d sets and %d image directories", len(sets), f.dirs())
+		}
+	}
+
+	unchanged(f.ApproveDeletion(bea.ID, admin.ID, []string{keep}), ErrConflict) // not asked for
+	f.ok(f.RequestDeletion(bea.ID, start))
+	f.ok(f.RequestDeletion(bea.ID, start.Add(time.Hour)))
+	u, err := f.UserByID(bea.ID)
+	f.ok(err)
+	if u.DeleteRequestedAt == nil || !u.DeleteRequestedAt.Equal(start) {
+		t.Errorf("asked at %v", u.DeleteRequestedAt)
+	}
+	f.ok(f.CancelDeletion(bea.ID))
+	unchanged(f.ApproveDeletion(bea.ID, admin.ID, []string{keep}), ErrConflict) // cancelled
+	f.ok(f.RequestDeletion(bea.ID, start))
+	unchanged(f.ApproveDeletion(bea.ID, admin.ID, []string{keep, private}), ErrConflict)
+
+	f.ok(f.ApproveDeletion(bea.ID, admin.ID, []string{keep}))
+
+	if _, err := f.UserByID(bea.ID); !errors.Is(err, ErrNotFound) {
+		t.Errorf("the account must be gone: %v", err)
+	}
+	for _, id := range []string{drop, private} {
+		if _, err := f.Set(id, Current); !errors.Is(err, ErrNotFound) {
+			t.Errorf("got %v", err)
+		}
+	}
+	set, err := f.Set(keep, Current)
+	f.ok(err)
+	if set.Owner != "root" || !set.PublicCurrent || set.Pending || f.title(keep, Public) != "keep" || f.dirs() != 1 {
+		t.Errorf("only the public version must stay, with its new owner: %+v, %d directories", set, f.dirs())
+	}
+}

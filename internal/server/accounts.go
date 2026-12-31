@@ -180,6 +180,18 @@ func (s *Server) changePassword(w http.ResponseWriter, r *http.Request, u *store
 	return reply(w, nil)
 }
 
+// requestDeletion asks the administrator to delete the user's own account.
+func (s *Server) requestDeletion(w http.ResponseWriter, _ *http.Request, u *store.User) error {
+	if u.Admin {
+		return errForbidden // the server could be left without an administrator
+	}
+	return reply(w, s.store.RequestDeletion(u.ID, time.Now()))
+}
+
+func (s *Server) cancelDeletion(w http.ResponseWriter, _ *http.Request, u *store.User) error {
+	return reply(w, s.store.CancelDeletion(u.ID))
+}
+
 func (s *Server) logout(w http.ResponseWriter, r *http.Request) error {
 	if c, err := r.Cookie(sessionCookie); err == nil {
 		if err := s.store.DeleteSession(auth.HashToken(c.Value)); err != nil {

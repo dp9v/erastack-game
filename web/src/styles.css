@@ -41,9 +41,10 @@
 
 * { box-sizing: border-box; }
 body { margin: 0; }
-/* The footer stays at the bottom of a short page. */
-#root { display: flex; flex-direction: column; min-height: 100dvh; }
-#root > main { width: 100%; }
+/* The sidebar stands beside the page. The footer stays at the bottom of a short page. */
+#root { display: flex; align-items: stretch; min-height: 100dvh; }
+#root > main, .content > main { width: 100%; }
+.content { display: flex; flex: 1; flex-direction: column; min-width: 0; }
 h1, h2 { font-family: var(--display); line-height: 1.1; text-wrap: balance; margin: 0 0 .6em; }
 h1 { font-size: clamp(1.8rem, 6vw, 2.5rem); font-weight: 700; }
 h2 { font-size: 1.55rem; font-weight: 700; margin-top: 2em; }
@@ -95,14 +96,36 @@ legend { font-weight: 600; padding: 0; margin-bottom: .4rem; }
 .note.error { background: var(--bad-bg); color: #7a1618; }
 
 /* Frame */
-.top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 1.5rem; padding: .5rem clamp(1rem, 4vw, 2rem) calc(.5rem + 6px); border-bottom: 1px solid var(--edge); }
+.top { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1rem; padding: .5rem clamp(1rem, 4vw, 2rem) calc(.5rem + 6px); border-bottom: 1px solid var(--edge); }
 /* The header and footer are margins of the map: darker paper, with its scale on the side of the page. */
 .top { background: var(--scale) 0 100% / 100% 6px no-repeat, var(--grain) var(--tint); }
 .top a, .top .link { color: var(--ink); text-decoration: none; }
 .top a:hover, .top .link:hover { text-decoration: underline; }
 .logo { display: flex; gap: .6rem; align-items: center; font: 700 1.6rem var(--display); min-height: 44px; }
-.top nav { display: flex; flex-wrap: wrap; gap: 0 1.2rem; align-items: center; }
-.top nav > * { min-height: 40px; display: inline-flex; align-items: center; }
+.tools { display: flex; flex: 1; justify-content: flex-end; align-items: center; gap: .8rem; }
+.top .tools select { width: auto; flex: none; min-height: 40px; padding: .3em .4em; }
+.icon-button { display: grid; place-items: center; flex: none; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 8px; background: none; }
+.icon-button:hover, .top .icon-button[aria-expanded=true] { background: #2f504c1a; }
+.icon-button svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+/* The menu takes the whole height: a sidebar on a wide screen, else a panel that slides over the page. */
+.sidebar, .drawer > div { background: var(--grain) var(--panel); border-left: 1px solid var(--edge); padding: .6rem; overflow-y: auto; }
+.sidebar { position: sticky; top: 0; flex: none; width: 15rem; height: 100dvh; }
+.sidebar[hidden] { display: none; }
+.drawer { position: fixed; inset: 0 0 0 auto; width: min(18rem, 85vw); height: 100dvh; max-height: none; margin: 0; padding: 0; border: 0; background: none; color: inherit; }
+.drawer > div { height: 100%; box-shadow: 0 0 24px #213a3866; }
+.drawer::backdrop { background: #213a3880; }
+.drawer[open] { animation: slide-in .2s ease-out; }
+@keyframes slide-in { from { transform: translateX(100%); } }
+html:has(.drawer[open]) { overflow: hidden; }
+.drawer .icon-button { margin: 0 0 .4rem auto; }
+/* A long name is cut short. */
+.account-block { display: flex; flex-direction: column; align-items: flex-start; margin-bottom: .6rem; padding: .2rem .8rem .6rem; border-bottom: 1px solid var(--line); }
+.account-block > span { max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-weight: 600; }
+.account-block > a { margin: 0 -.8rem; align-self: stretch; }
+.sidebar nav, .drawer nav { display: grid; gap: .2rem; }
+.sidebar a, .drawer a { display: flex; align-items: center; min-height: 44px; padding: 0 .8rem; border-radius: 6px; color: var(--ink); text-decoration: none; }
+.sidebar a:hover, .drawer a:hover { background: var(--tint); }
+.sidebar a.active, .drawer a.active { background: var(--tint); font-weight: 600; }
 .page { max-width: 960px; margin: 0 auto; padding: 1.5rem clamp(1rem, 4vw, 2rem) 4rem; }
 .page.narrow { max-width: 600px; }
 
@@ -273,11 +296,11 @@ summary { cursor: pointer; font-weight: 600; min-height: 36px; }
   .hero-inner { min-height: 0; padding-bottom: calc(max(365px, 58vw) - 20px); }
 }
 @media (min-width: 1480px) {
-  .hero { width: 1480px; margin: 0 auto; border: 1px solid var(--edge); }
+  .hero { width: min(1480px, 100%); margin: 0 auto; border: 1px solid var(--edge); }
 }
 @media (max-width: 560px) {
-  .logo span { display: none; }
-  .top nav { gap: 0 1rem; }
+  .logo { gap: .4rem; font-size: 1.3rem; }
+  .tools { gap: .4rem; font-size: .9rem; }
   .card { --w: 134px; min-height: 180px; }
   .card img { height: 72px; }
   .edit-card { grid-template-columns: 1.4rem 1fr; }

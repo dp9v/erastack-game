@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { createRoom, fitsWidth, login, loginAdmin, newPage, unique } from './helpers'
+import { createRoom, fitsWidth, login, loginAdmin, newPage, unique, zipFile } from './helpers'
 
 test('the running build reports itself', async ({ page, request }) => {
   const build = await (await request.get('/api/version')).json()
@@ -56,4 +56,51 @@ test('the administrator deletes a user and closes a room', async ({ page, browse
   }).toPass()
   await host.goto(path)
   await expect(host.getByRole('heading', { name: 'This room is closed' })).toBeVisible()
+})
+
+test('the administrator is told that the owner has sent a newer version', async ({ page, browser, contextOptions, baseURL }) => {
+  const title = unique('Set ')
+  await login(page, unique('eve'), 'password-1', true)
+  await page.goto('/editor')
+  await page.locator('.row input[type=file]').setInputFiles(zipFile(title, 1))
+  await expect(page.getByLabel('Set name')).toHaveValue(title)
+  await page.getByRole('button', { name: 'Save to my sets' }).click()
+  const mine = page.locator('.list li', { hasText: title })
+  await mine.getByRole('button', { name: 'Publish' }).click()
+  await expect(mine).toContainText('waiting for review')
+
+  const admin = await newPage(browser, { ...contextOptions, baseURL, locale: 'en-GB' })
+  await loginAdmin(admin)
+  await admin.clock.install()
+  await admin.goto('/admin')
+  const item = admin.locator('.review', { hasText: title })
+  await expect(item).toBeVisible()
+  // The list must not refresh by itself before the administrator answers.
+  await admin.clock.pauseAt(Date.now() + 1000)
+
+  const sendAgain = async (event: string) => {
+    await mine.getByRole('button', { name: 'Edit' }).click()
+    await page.locator('.edit-card').getByLabel('Event').fill(event)
+    await page.getByRole('button', { name: 'Save changes' }).click()
+    await mine.getByRole('button', { name: 'Publish' }).click()
+    await expect(mine.getByRole('button', { name: 'Publish' })).toHaveCount(0)
+  }
+  const told = 'The owner has sent a different version'
+
+  await sendAgain('Second version')
+  await item.getByRole('button', { name: 'Approve' }).click()
+  await expect(item.getByRole('alert')).toContainText(told)
+
+  await sendAgain('Third version')
+  await item.getByRole('button', { name: 'Reject…' }).click()
+  await expect(item.getByRole('alert')).toContainText(told) // until the next answer
+  await item.getByLabel('Reason').fill('Outdated')
+  await item.getByRole('button', { name: 'Reject the set' }).click()
+  await expect(item.getByLabel('Reason')).toHaveCount(0) // the newer version is shown
+  await expect(item.getByRole('alert')).toContainText(told)
+
+  // The newest version can be answered, and the message goes away.
+  await item.getByRole('button', { name: 'Approve' }).click()
+  await expect(item).toHaveCount(0)
+  await expect(admin.getByRole('alert')).toHaveCount(0)
 })

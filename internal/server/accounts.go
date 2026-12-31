@@ -79,7 +79,7 @@ func (s *Server) config(w http.ResponseWriter, r *http.Request) error {
 		"user": u, "providers": names, "version": s.cfg.Build.Version,
 		"limits": map[string]any{
 			"zipBytes": l.ZipBytes, "imageBytes": l.ImageBytes, "cards": l.Cards,
-			"players": l.Players, "cardsPerHand": l.CardsPerHand,
+			"players": l.Players, "cardsPerHand": l.CardsPerHand, "privateSets": l.PrivateSets,
 		},
 	})
 }

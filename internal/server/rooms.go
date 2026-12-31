@@ -82,7 +82,11 @@ func (s *Server) createRoom(w http.ResponseWriter, r *http.Request) error {
 	if id := r.URL.Query().Get("set"); id != "" {
 		set, dir, err = s.savedSet(id, r)
 	} else {
-		set, dir, err = s.receive(w, r)
+		var done func()
+		set, dir, done, err = s.receive(w, r)
+		if err == nil {
+			defer done() // after the images are in the room's directory
+		}
 	}
 	if err != nil {
 		return err

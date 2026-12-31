@@ -16,53 +16,69 @@ import (
 )
 
 // receive validates the ZIP in the request body and returns the set with a
-// directory of its images. The caller moves or removes the directory.
-func (s *Server) receive(w http.ResponseWriter, r *http.Request) (*cardset.Set, string, error) {
+// directory of its images. The caller moves or removes the directory, and then
+// calls done, which gives up the disk space reserved for it.
+func (s *Server) receive(w http.ResponseWriter, r *http.Request) (set *cardset.Set, dir string, done func(), err error) {
 	if err := s.limiter.use(limits.Upload, s.ip(r)); err != nil {
-		return nil, "", err
+		return nil, "", nil, err
 	}
 	select {
 	case s.uploads <- struct{}{}:
 		defer func() { <-s.uploads }()
 	default:
-		return nil, "", &apiError{503, "busy"}
+		return nil, "", nil, &apiError{503, "busy"}
 	}
-	if err := s.checkDisk(); err != nil {
-		return nil, "", err
+	release, err := s.reserveDisk()
+	if err != nil {
+		return nil, "", nil, err
 	}
+	defer func() {
+		if err != nil {
+			release()
+		}
+	}()
 	// Uploads need longer than the server's usual read timeout.
 	http.NewResponseController(w).SetReadDeadline(time.Now().Add(10 * time.Minute))
 	tmp := filepath.Join(s.cfg.DataDir, "tmp")
 	f, err := os.CreateTemp(tmp, "zip")
 	if err != nil {
-		return nil, "", err
+		return nil, "", nil, err
 	}
 	defer os.Remove(f.Name())
 	defer f.Close()
 	size, err := io.Copy(f, http.MaxBytesReader(w, r.Body, s.cfg.Limits.ZipBytes))
 	var tooBig *http.MaxBytesError
 	if errors.As(err, &tooBig) {
-		return nil, "", &apiError{413, "zip_too_large"}
+		return nil, "", nil, &apiError{413, "zip_too_large"}
 	}
 	if err != nil {
-		return nil, "", errBadRequest // the visitor went away
+		return nil, "", nil, errBadRequest // the visitor went away
 	}
-	dir, err := os.MkdirTemp(tmp, "set")
+	dir, err = os.MkdirTemp(tmp, "set")
 	if err != nil {
-		return nil, "", err
+		return nil, "", nil, err
 	}
-	set, err := cardset.Import(f, size, dir, s.cfg.Limits)
+	set, err = cardset.Import(f, size, dir, s.cfg.Limits)
 	if err != nil {
 		os.RemoveAll(dir)
-		return nil, "", err
+		return nil, "", nil, err
 	}
-	return set, dir, nil
+	return set, dir, release, nil
 }
 
-// checkDisk keeps room for the uploads that may be in progress.
-func (s *Server) checkDisk() error {
+// reserveDisk sets aside the most that one upload can take, or fails when the
+// stored files and the other reservations leave no room for it.
+func (s *Server) reserveDisk() (release func(), err error) {
+	// Holding the lock while counting keeps an upload from being stored and
+	// released halfway through, which would leave it out of both sums.
+	s.diskMu.Lock()
+	defer s.diskMu.Unlock()
 	var used int64
-	err := filepath.WalkDir(s.cfg.DataDir, func(_ string, d fs.DirEntry, err error) error {
+	tmp := filepath.Join(s.cfg.DataDir, "tmp")
+	err = filepath.WalkDir(s.cfg.DataDir, func(path string, d fs.DirEntry, err error) error {
+		if path == tmp {
+			return fs.SkipDir // uploads in progress, covered by their reservations
+		}
 		if err != nil || d.IsDir() {
 			return nil // it may have just been deleted
 		}
@@ -72,12 +88,18 @@ func (s *Server) checkDisk() error {
 		return nil
 	})
 	if err != nil {
-		return err
+		return nil, err
 	}
-	if used+s.cfg.Limits.UnpackedBytes > s.cfg.Limits.UploadDisk {
-		return errServerFull
+	size := s.cfg.Limits.UnpackedBytes
+	if used+s.reserved+size > s.cfg.Limits.UploadDisk {
+		return nil, errServerFull
 	}
-	return nil
+	s.reserved += size
+	return func() {
+		s.diskMu.Lock()
+		defer s.diskMu.Unlock()
+		s.reserved -= size
+	}, nil
 }
 
 func (s *Server) publicSets(w http.ResponseWriter, _ *http.Request) error {
@@ -100,10 +122,11 @@ func (s *Server) mySets(w http.ResponseWriter, _ *http.Request, u *store.User) e
 }
 
 func (s *Server) createSet(w http.ResponseWriter, r *http.Request, u *store.User) error {
-	set, dir, err := s.receive(w, r)
+	set, dir, done, err := s.receive(w, r)
 	if err != nil {
 		return err
 	}
+	defer done()
 	defer os.RemoveAll(dir)
 	id, err := s.store.CreateSet(u.ID, set, dir, time.Now())
 	if err != nil {
@@ -129,10 +152,11 @@ func (s *Server) updateSet(w http.ResponseWriter, r *http.Request, u *store.User
 	if err != nil {
 		return err
 	}
-	set, dir, err := s.receive(w, r)
+	set, dir, done, err := s.receive(w, r)
 	if err != nil {
 		return err
 	}
+	defer done()
 	defer os.RemoveAll(dir)
 	if err := s.store.UpdateSet(old.ID, set, dir, time.Now()); err != nil {
 		return err

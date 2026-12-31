@@ -56,6 +56,7 @@ test('a set is made, downloaded, reopened, published, approved and played', asyn
   const mine = page.locator('.list li', { hasText: title })
   await expect(mine).toContainText('private')
   await expect(mine).toContainText('Will be deleted on')
+  await expect(page.getByText('Private sets: 1 of 5')).toBeVisible()
   await mine.getByRole('button', { name: 'Publish' }).click()
   await expect(mine).toContainText('waiting for review')
 

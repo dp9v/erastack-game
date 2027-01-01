@@ -292,6 +292,11 @@ and a link to the developer's page, <https://dp9v.github.io>.
 The header and footer are set apart from the page: both are on darker paper, edged with the black and white scale of a
 map. The footer stays at the bottom of a short page.
 
+The header holds the logo with the title, the choice of the interface language and the menu button. The menu takes the
+whole height on the right: at the top the name of the logged-in user with "Log out" (or "Log in" for a guest), below it
+the links to the card editor, "My sets" and Administration. On a screen at least 1200 px wide it is a sidebar beside the
+page, open by default; on a narrower one it slides over the page. The button opens and closes it.
+
 Every screen works on phones and computers. On a phone the timeline scrolls, and cards are placed by
 tapping a card and then a slot, with no dragging required. Every card has a button that opens it large, with all of
 its text and the whole picture, without making a move. Game logic stays separate from

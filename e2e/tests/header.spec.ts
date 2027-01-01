@@ -1,0 +1,57 @@
+import { expect, test } from '@playwright/test'
+import { fitsWidth, login, unique } from './helpers'
+
+test('the menu is a sidebar on a wide screen and slides over a narrow one', async ({ page, isMobile }) => {
+  const name = unique('header-').padEnd(30, 'x')
+  await login(page, name, 'password-for-header', true)
+  const header = page.getByRole('banner')
+  const menu = header.getByRole('button', { name: 'Menu' })
+  const editor = page.getByRole('link', { name: 'Card editor' })
+
+  const panel = page.locator('#menu')
+  await expect(header.getByText(name)).toHaveCount(0)
+  if (isMobile) {
+    const drawer = page.getByRole('dialog', { name: 'Menu' })
+    await expect(editor).toBeHidden()
+    await menu.click()
+    await expect(drawer.getByRole('link', { name: 'My sets' })).toBeVisible()
+    await expect(drawer.getByText(name)).toBeVisible()
+    await expect(drawer.getByRole('link', { name: 'Administration' })).toHaveCount(0)
+    expect((await drawer.boundingBox())!.height).toBe(page.viewportSize()!.height)
+    await fitsWidth(page)
+    await page.keyboard.press('Escape')
+    await expect(drawer).toBeHidden()
+
+    await menu.click()
+    await drawer.getByRole('button', { name: 'Close menu' }).click()
+    await expect(drawer).toBeHidden()
+
+    await menu.click()
+    await page.mouse.click(10, 300)
+    await expect(drawer).toBeHidden()
+
+    await menu.click()
+    await editor.click()
+    await expect(drawer).toBeHidden()
+  } else {
+    await expect(panel.getByText(name)).toBeVisible()
+    await expect(page.getByRole('link', { name: 'My sets' })).toBeVisible()
+    await expect(page.getByRole('link', { name: 'Administration' })).toHaveCount(0)
+    await fitsWidth(page)
+    await menu.click()
+    await expect(editor).toBeHidden()
+    await menu.click()
+    await editor.click()
+    await expect(editor).toBeVisible()
+  }
+  await expect(page).toHaveURL(/\/editor$/)
+
+  await header.getByLabel('Interface language').selectOption('ru')
+  await fitsWidth(page)
+  const openMenu = () => (isMobile ? header.getByRole('button', { name: 'Меню' }).click() : Promise.resolve())
+  await openMenu()
+  await panel.getByRole('button', { name: 'Выйти' }).click()
+  await expect(page).toHaveURL(/\/$/)
+  await openMenu()
+  await expect(panel.getByRole('link', { name: 'Войти' })).toBeVisible()
+})

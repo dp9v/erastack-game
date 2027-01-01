@@ -108,7 +108,7 @@ test('players see the same cards in different languages', async ({ page: ann, br
   // The choice is kept, and the interface language is only the first guess.
   await bob.reload()
   await expect(bob.locator('.rail .card')).toHaveText(/Событие/)
-  await ann.getByRole('button', { name: 'Русский' }).click()
+  await ann.getByLabel('Interface language').selectOption('ru')
   await expect(ann.locator('.rail .card')).toHaveText(/Событие/)
 })
 
@@ -141,7 +141,7 @@ test('a card is opened large without making a move', async ({ page: ann, browser
 test('unknown rooms and other languages', async ({ page }) => {
   await page.goto('/room/ZZZZZZ')
   await expect(page.getByRole('heading', { name: 'This room is closed' })).toBeVisible()
-  await page.getByRole('button', { name: 'Русский' }).click()
+  await page.getByLabel('Interface language').selectOption('ru')
   await expect(page.getByRole('heading', { name: 'Комната закрыта' })).toBeVisible()
   for (const path of ['/', '/create', '/editor', '/login']) {
     await page.goto(path)

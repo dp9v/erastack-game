@@ -40,7 +40,7 @@ func manager(t *testing.T) (*Manager, string) {
 
 func watch(t *testing.T, r *Room, player, host string) *Watcher {
 	t.Helper()
-	w, err := r.Watch(player, host)
+	w, err := r.Watch(player, host, "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -77,14 +77,14 @@ func TestRoomFlow(t *testing.T) {
 		t.Fatal(err)
 	}
 	r, _ := m.Get(strings.ToLower(tok.Code))
-	if _, err := r.Join("ANN"); !errors.Is(err, ErrNameTaken) {
+	if _, err := r.Join("ANN", ""); !errors.Is(err, ErrNameTaken) {
 		t.Errorf("got %v", err)
 	}
-	bobToken, err := r.Join(" Bob ")
+	bobToken, err := r.Join(" Bob ", "")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := r.Join("Cid"); !errors.Is(err, ErrFull) {
+	if _, err := r.Join("Cid", ""); !errors.Is(err, ErrFull) {
 		t.Errorf("got %v", err)
 	}
 	ann, bob, viewer := watch(t, r, tok.Player, tok.Host), watch(t, r, bobToken, ""), watch(t, r, "nope", "")
@@ -94,7 +94,7 @@ func TestRoomFlow(t *testing.T) {
 	refuse(t, ann, Action{Type: "start"}, ErrNotReady)
 	do(t, bob, Action{Type: "ready", On: true})
 	do(t, ann, Action{Type: "start"})
-	if _, err := r.Join("Cid"); !errors.Is(err, ErrStarted) {
+	if _, err := r.Join("Cid", ""); !errors.Is(err, ErrStarted) {
 		t.Errorf("got %v", err)
 	}
 
@@ -135,8 +135,8 @@ func TestDisconnectSkipAndReconnect(t *testing.T) {
 	m, dir := manager(t)
 	tok, _ := m.Create(Options{MaxPlayers: 2, CardsPerPlayer: 2}, deck(9), dir, "ip", now)
 	r, _ := m.Get(tok.Code)
-	a, _ := r.Join("A")
-	b, _ := r.Join("B")
+	a, _ := r.Join("A", "")
+	b, _ := r.Join("B", "")
 	host := watch(t, r, "", tok.Host)
 	tokens := map[string]string{}
 	players := map[string]*Watcher{}
@@ -218,8 +218,8 @@ func TestHandOver(t *testing.T) {
 	m, dir := manager(t)
 	tok, _ := m.Create(Options{MaxPlayers: 3, CardsPerPlayer: 1, Name: "Ann"}, deck(9), dir, "ip", now)
 	r, _ := m.Get(tok.Code)
-	bobToken, _ := r.Join("Bob")
-	cidToken, _ := r.Join("Cid")
+	bobToken, _ := r.Join("Bob", "")
+	cidToken, _ := r.Join("Cid", "")
 	ann, bob := watch(t, r, tok.Player, tok.Host), watch(t, r, bobToken, "")
 
 	refuse(t, bob, Action{Type: "handover", PlayerID: bob.memberID}, ErrNotHost)
@@ -253,8 +253,8 @@ func TestPassOnWhenHostIsAway(t *testing.T) {
 	m, dir := manager(t)
 	tok, _ := m.Create(Options{MaxPlayers: 3, CardsPerPlayer: 1}, deck(9), dir, "ip", time.Now())
 	r, _ := m.Get(tok.Code)
-	aToken, _ := r.Join("A")
-	bToken, _ := r.Join("B")
+	aToken, _ := r.Join("A", "")
+	bToken, _ := r.Join("B", "")
 	host := watch(t, r, "", tok.Host)
 	a, b := watch(t, r, aToken, ""), watch(t, r, bToken, "")
 	later := func(d time.Duration) { m.PassOn(time.Now().Add(d)) }
@@ -288,5 +288,56 @@ func TestPassOnWhenHostIsAway(t *testing.T) {
 	later(time.Hour)
 	if !state(t, b).IsHost {
 		t.Error("B is the only one connected")
+	}
+}
+
+func TestRemovedPlayerCannotReturn(t *testing.T) {
+	m, dir := manager(t)
+	tok, err := m.Create(Options{MaxPlayers: 3, CardsPerPlayer: 1, Name: "Ann"}, deck(4), dir, "ip", now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	r, _ := m.Get(tok.Code)
+	ann := watch(t, r, tok.Player, tok.Host)
+	bobToken, _ := r.Join("Bob", "bob-browser")
+	cidToken, _ := r.Join("Cid", "cid-browser")
+	bob, cid := watch(t, r, bobToken, ""), watch(t, r, cidToken, "")
+
+	do(t, ann, Action{Type: "remove", PlayerID: state(t, bob).You})
+	if _, err := r.Join("Robert", "bob-browser"); !errors.Is(err, ErrRemoved) {
+		t.Errorf("got %v", err)
+	}
+	// Leaving by oneself bans nobody.
+	do(t, cid, Action{Type: "leave"})
+	if _, err := r.Join("Cid", "cid-browser"); err != nil {
+		t.Error(err)
+	}
+
+	// The creator's seat learns its browser when it connects.
+	annAgain, err := r.Watch(tok.Player, tok.Host, "ann-browser")
+	if err != nil {
+		t.Fatal(err)
+	}
+	dee, _ := r.Join("Dee", "")
+	do(t, ann, Action{Type: "handover", PlayerID: state(t, watch(t, r, dee, "")).You})
+	do(t, watch(t, r, dee, ""), Action{Type: "remove", PlayerID: state(t, annAgain).You})
+	if _, err := r.Join("Ann", "ann-browser"); !errors.Is(err, ErrRemoved) {
+		t.Errorf("got %v", err)
+	}
+}
+
+func TestAdminClosesPublicRoomInUse(t *testing.T) {
+	m, dir := manager(t)
+	tok, err := m.Create(Options{Public: true, MaxPlayers: 2, CardsPerPlayer: 1}, deck(3), dir, "ip", now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	r, _ := m.Get(tok.Code)
+	viewer := watch(t, r, "", "")
+	if err := m.Delete(tok.Code); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := viewer.State(); ok {
+		t.Error("the room is still open")
 	}
 }

@@ -132,7 +132,7 @@
     "pause": "Pause",
     "resume": "Resume",
     "skip": "Skip turn",
-    "removeSure": "Remove {{name}} from the game?",
+    "removeSure": "Remove {{name}}? They cannot join this room again.",
     "log": "Past moves",
     "logEmpty": "No moves yet."
   },
@@ -324,6 +324,7 @@
     "already_started": "The game has already started.",
     "not_started": "The game has not started.",
     "name_taken": "Someone in the room already has this name.",
+    "removed_from_room": "The host removed you from this room.",
     "bad_name": "The name needs 1 to 20 characters.",
     "bad_options": "Check the number of players and cards.",
     "not_host": "Only the host can do that.",

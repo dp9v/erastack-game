@@ -34,12 +34,14 @@ var (
 	ErrUnknownAction = errors.New("unknown_action")
 	ErrPlayerOffline = errors.New("player_offline")
 	ErrInUse         = errors.New("room_in_use")
+	ErrRemoved       = errors.New("removed_from_room")
 )
 
 type member struct {
 	id, name, token string
 	ready           bool
 	conns           int
+	browser         string // names the browser, or "" if it sent none
 }
 
 type Room struct {
@@ -67,6 +69,7 @@ type Room struct {
 	members  []*member
 	names    map[string]string // player ID -> name, kept after leaving for the log
 	game     *game.Game
+	banned   map[string]bool // browsers of the players the host removed
 	watchers map[*Watcher]struct{}
 }
 
@@ -107,7 +110,7 @@ func newRoom(code string, o Options, set *cardset.Set, dir, ip string, now time.
 		lim: lim, code: code, ip: ip, hostToken: rand.Text(), public: o.Public,
 		closesAt: now.Add(lim.RoomTTL), hostAway: now, set: set, dir: dir, images: map[string]string{},
 		maxPlayer: o.MaxPlayers, perPlayer: o.CardsPerPlayer,
-		names: map[string]string{}, watchers: map[*Watcher]struct{}{},
+		names: map[string]string{}, banned: map[string]bool{}, watchers: map[*Watcher]struct{}{},
 	}
 	// Cards may share a picture. Each file gets one random name.
 	random := map[string]string{}
@@ -156,14 +159,28 @@ func (r *Room) join(name string) (*member, error) {
 	return m, nil
 }
 
-// Join adds a player in the lobby and returns their secret token.
-func (r *Room) Join(name string) (string, error) {
+// Browser IDs are kept in memory, so longer ones are ignored.
+const maxBrowserID = 64
+
+func (m *member) seenFrom(browser string) {
+	if browser != "" && len(browser) <= maxBrowserID {
+		m.browser = browser
+	}
+}
+
+// Join adds a player in the lobby and returns their secret token. A browser
+// whose player the host removed is refused.
+func (r *Room) Join(name, browser string) (string, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
+	if r.banned[browser] {
+		return "", ErrRemoved
+	}
 	m, err := r.join(name)
 	if err != nil {
 		return "", err
 	}
+	m.seenFrom(browser)
 	r.notify()
 	return m.token, nil
 }
@@ -190,7 +207,7 @@ type Watcher struct {
 const maxConnsPerPlayer = 5
 
 // Watch opens a connection. Without a valid player token it is a viewer.
-func (r *Room) Watch(playerToken, hostToken string) (*Watcher, error) {
+func (r *Room) Watch(playerToken, hostToken, browser string) (*Watcher, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	if r.closed {
@@ -203,6 +220,7 @@ func (r *Room) Watch(playerToken, hostToken string) (*Watcher, error) {
 				return nil, ErrFull
 			}
 			m.conns++
+			m.seenFrom(browser) // the creator's seat was not taken with Join
 			w.memberID = m.id
 		}
 	}
@@ -302,11 +320,11 @@ func (r *Room) Connected() bool {
 	return len(r.watchers) > 0
 }
 
-// closeIfEmpty stops new connections, unless someone is connected.
-func (r *Room) closeIfEmpty() bool {
+// closeByAdmin stops new connections, unless the room is private and in use.
+func (r *Room) closeByAdmin() bool {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	if len(r.watchers) > 0 {
+	if !r.public && len(r.watchers) > 0 {
 		return false
 	}
 	r.closed = true
@@ -372,7 +390,14 @@ func (r *Room) do(w *Watcher, a Action) error {
 	}
 	switch a.Type {
 	case "remove":
-		return r.remove(a.PlayerID)
+		m := r.member(a.PlayerID)
+		if err := r.remove(a.PlayerID); err != nil {
+			return err
+		}
+		if m.browser != "" && a.PlayerID != w.memberID {
+			r.banned[m.browser] = true
+		}
+		return nil
 	case "start":
 		return r.start()
 	case "handover":

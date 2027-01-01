@@ -198,7 +198,7 @@ var (
 
 var statuses = map[error]int{
 	store.ErrNotFound: 404, store.ErrTaken: 409, store.ErrConflict: 409, store.ErrTooManySets: 409,
-	room.ErrNotFound: 404, room.ErrFull: 409, room.ErrStarted: 409, room.ErrNameTaken: 409, room.ErrInUse: 409,
+	room.ErrNotFound: 404, room.ErrRemoved: 403, room.ErrFull: 409, room.ErrStarted: 409, room.ErrNameTaken: 409, room.ErrInUse: 409,
 	room.ErrBadName: 400, room.ErrBadOptions: 400, room.ErrTooManyRooms: 429, game.ErrNotEnoughCards: 400,
 }
 

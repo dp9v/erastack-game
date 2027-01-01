@@ -167,7 +167,8 @@ export const api = {
       'zip' in source ? source.zip : undefined,
     )
   },
-  join: (code: string, name: string) => post<{ playerToken: string }>(`/rooms/${code}/join`, { name }),
+  join: (code: string, name: string, browser: string) =>
+    post<{ playerToken: string }>(`/rooms/${code}/join`, { name, browser }),
 
   admin: {
     users: () => get<User[]>('/admin/users'),

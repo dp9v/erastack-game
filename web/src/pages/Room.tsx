@@ -127,7 +127,7 @@ function LobbyView({ state, act, join }: { state: RoomState; act: Act; join: (na
             {state.isHost && p.id !== state.you && (
               <span className="actions">
                 <HandOver player={p} act={act} />
-                <button className="link" onClick={() => act({ type: 'remove', playerId: p.id })}>
+                <button className="link" onClick={() => confirm(t('game.removeSure', { name: p.name })) && act({ type: 'remove', playerId: p.id })}>
                   {t('room.remove')}
                 </button>
               </span>

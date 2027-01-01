@@ -582,7 +582,7 @@ func TestAdminClosesRoom(t *testing.T) {
 	a := start(t, nil)
 	guest, user, admin := a.browser(), a.browser().login("ann", "password1", true), a.browser().login("admin", "adminpass", false)
 	var tok struct{ Code, PlayerToken string }
-	guest.call("POST", roomPath(twoPlayers, ""), setZip("x", 3), 200, &tok)
+	guest.call("POST", roomPath(strings.Replace(twoPlayers, "true", "false", 1), ""), setZip("x", 3), 200, &tok)
 	c, _, err := websocket.Dial(t.Context(), a.url+"/api/rooms/"+tok.Code+"/ws", nil)
 	if err != nil {
 		t.Fatal(err)

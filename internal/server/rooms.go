@@ -40,12 +40,13 @@ func (s *Server) roomInfo(w http.ResponseWriter, _ *http.Request, rm *room.Room)
 
 func (s *Server) joinRoom(w http.ResponseWriter, r *http.Request, rm *room.Room) error {
 	var in struct {
-		Name string `json:"name"`
+		Name    string `json:"name"`
+		Browser string `json:"browser"`
 	}
 	if err := body(w, r, &in); err != nil {
 		return err
 	}
-	token, err := rm.Join(in.Name)
+	token, err := rm.Join(in.Name, in.Browser)
 	if err != nil {
 		return err
 	}

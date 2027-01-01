@@ -15,7 +15,7 @@ Items marked **(proposed)** are not approved yet. Each one needs the owner's app
 | Player | No | Join a room with a name and room code |
 | Room creator | No | Create a room, then pick a public set or upload a ZIP set for that room |
 | Set owner | Yes, open registration | All of the above, plus save sets on the server, ask for them to be made public and ask for their account to be deleted |
-| Administrator | Yes | Approve or reject sets, extend the lifetime of rooms or close empty ones, block or delete users, approve requests to delete an account, reset passwords, remove sets |
+| Administrator | Yes | Approve or reject sets, extend the lifetime of rooms or close empty or public ones, block or delete users, approve requests to delete an account, reset passwords, remove sets |
 
 - Every registered user is a set owner. No grant from the administrator is needed.
 - Anyone, with or without an account, can use the card editor and download a set as a ZIP.
@@ -43,14 +43,17 @@ Items marked **(proposed)** are not approved yet. Each one needs the owner's app
 **Room lifetime**
 - A room is fully deleted 3 hours after it is created, even if a game is still running. The set uploaded for it,
   including its images, is deleted with it. Sets saved on the server are not affected.
-- The administrator can extend a room's lifetime before it expires, or close a room that nobody is connected to, whether
-  host, player or viewer. A deleted room cannot be restored.
+- The administrator can extend a room's lifetime before it expires, or close a room. A public room can be closed at any time,
+  a private one only when nobody is connected to it, whether host, player or viewer. A deleted room cannot be restored.
 - Each extension adds 3 hours to the closing time and can be repeated.
 - The room shows when it will close.
 
 **Public rooms**
 - The room creator chooses whether a room is private (joined by code or link) or public.
 - Public rooms are listed on the home page and have no password, so anyone can join and play.
+- A player the host removes cannot join that room again, but can still watch. The browser is recognised by a random ID
+  it keeps, so another browser or a private window gets around this. Leaving by oneself does not count.
+- Player names are not checked.
 
 ## 2. Game rules
 
@@ -350,7 +353,7 @@ Based on the [SIGame web client](https://github.com/VladimirKhil/SIOnline) docum
 | Lobby listing games, with search and optional password | Public rooms are listed on the home page, without passwords; private rooms are not listed |
 | Join from the lobby or by PIN | Room code and link |
 | Players press Ready, the host starts | Same |
-| Host adds seats, kicks, bans and pauses | Kick and pause |
+| Host adds seats, kicks, bans and pauses | Kick, which also keeps the player out, and pause |
 | Viewers can watch and chat | Viewers, useful as a TV screen |
 | In-game chat and game log | No chat, game log only |
 | Automatic reconnect | Same |

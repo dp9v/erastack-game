@@ -160,13 +160,14 @@ func (m *Manager) Extend(code string) error {
 	return nil
 }
 
-// Delete closes a room at once, unless someone is connected to it.
+// Delete closes a room at once. A private room is kept while someone is
+// connected to it; a public one is open to strangers, so it can always be closed.
 func (m *Manager) Delete(code string) error {
 	r, err := m.Get(code)
 	if err != nil {
 		return err
 	}
-	if !r.closeIfEmpty() {
+	if !r.closeByAdmin() {
 		return ErrInUse
 	}
 	m.remove(r)

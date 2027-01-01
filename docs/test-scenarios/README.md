@@ -52,8 +52,8 @@ server may allow more.
 ## Cleaning up
 
 A run removes everything it created, also after a failure, and starts by removing `qa-` leftovers of earlier runs. Logged
-in as admin, use the buttons under Administration or these requests. A room can be closed only when nobody is connected
-to it, so close the actors' room pages first:
+in as admin, use the buttons under Administration or these requests. A private room can be closed only when nobody is
+connected to it, so close the actors' room pages first:
 
 | Remove | Find with | Delete with |
 |---|---|---|

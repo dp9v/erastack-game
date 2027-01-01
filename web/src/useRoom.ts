@@ -20,6 +20,17 @@ export function saveTokens(code: string, t: Tokens) {
   localStorage.setItem(key(code), JSON.stringify({ ...readTokens(code), ...t }))
 }
 
+/** Names this browser to rooms, so that a removed player cannot join again. */
+function browserId() {
+  let id = localStorage.getItem('erastack:browser')
+  if (!id) {
+    // Not randomUUID, which is missing on plain HTTP.
+    id = Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('')
+    localStorage.setItem('erastack:browser', id)
+  }
+  return id
+}
+
 type Message = { type: 'state'; state: RoomState } | { type: 'error' | 'closed'; error?: string }
 export type Act = (action: { type: string; cardId?: string; slot?: number; playerId?: string; on?: boolean }) => void
 
@@ -55,7 +66,7 @@ export function useRoom(code: string) {
       if (stopped) return
       const ws = new WebSocket(`${location.origin.replace(/^http/, 'ws')}/api/rooms/${code}/ws`)
       socket.current = ws
-      ws.onopen = () => ws.send(JSON.stringify(readTokens(code)))
+      ws.onopen = () => ws.send(JSON.stringify({ ...readTokens(code), browser: browserId() }))
       ws.onmessage = (e) => {
         if (stopped) return
         const m = JSON.parse(e.data) as Message
@@ -101,7 +112,7 @@ export function useRoom(code: string) {
 
   const join = useCallback(
     async (name: string) => {
-      saveTokens(code, await api.join(code, name))
+      saveTokens(code, await api.join(code, name, browserId()))
       setSession((s) => s + 1)
     },
     [code],

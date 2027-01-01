@@ -37,6 +37,7 @@ func (r *Room) Serve(rw http.ResponseWriter, req *http.Request) {
 	var hello struct {
 		PlayerToken string `json:"playerToken"`
 		HostToken   string `json:"hostToken"`
+		Browser     string `json:"browser"`
 	}
 	first, stop := context.WithTimeout(ctx, timeout)
 	err = wsjson.Read(first, c, &hello)
@@ -44,7 +45,7 @@ func (r *Room) Serve(rw http.ResponseWriter, req *http.Request) {
 	if err != nil {
 		return
 	}
-	w, err := r.Watch(hello.PlayerToken, hello.HostToken)
+	w, err := r.Watch(hello.PlayerToken, hello.HostToken, hello.Browser)
 	if err != nil {
 		send(ctx, c, message{Type: "closed", Error: err.Error()})
 		c.Close(websocket.StatusNormalClosure, "")

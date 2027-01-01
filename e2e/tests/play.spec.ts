@@ -59,6 +59,17 @@ test('the host pauses, skips and removes players', async ({ page: ann, browser, 
   await expect(bob.getByText('You are watching this game.')).toBeVisible()
 })
 
+test('a removed player cannot join the room again', async ({ page: ann, browser, contextOptions, baseURL }) => {
+  const room = await createRoom(ann, { name: 'Ann', cards: 1 })
+  const bob = await newPage(browser, { ...contextOptions, baseURL })
+  await joinRoom(bob, room, 'Bob')
+  ann.on('dialog', (d) => d.accept())
+  await ann.getByRole('button', { name: 'Remove' }).click()
+  await bob.getByLabel('Your name').fill('Robert')
+  await bob.getByRole('button', { name: 'Join the game' }).click()
+  await expect(bob.getByText('The host removed you from this room.')).toBeVisible()
+})
+
 test('the host hands the room over to another player', async ({ page: ann, browser, contextOptions, baseURL }) => {
   const room = await createRoom(ann, { name: 'Ann', cards: 1 })
   const bob = await newPage(browser, { ...contextOptions, baseURL })

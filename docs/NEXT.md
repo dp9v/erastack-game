@@ -1,6 +1,6 @@
 # Next changes and improvements
 
-What to do after the first version (pull request #3). The design itself stays in [PLAN.md](PLAN.md).
+What to do after the first version. The design itself stays in [PLAN.md](PLAN.md).
 
 **Everything here is (proposed)**. Approve items one by one; each approved item becomes its own pull request with tests,
 and PLAN.md is updated with it. Size is relative: S is a small change, M touches several parts, L needs its own design
@@ -8,12 +8,11 @@ first.
 
 ## Stage 1: before the game is public
 
-Problems found in the first version, and things that could not be tested without a real server.
+Problems found in the first version.
 
 | # | Change | Why | Done when | Size |
 |---|---|---|---|---|
 | 1.1 ([#24](https://github.com/dp9v/erastack-game/issues/24)) | Choose a username at the first social login | The name from Google, Yandex, Microsoft or Facebook, often a real name, becomes the username, and it is shown on public sets | A new social user picks a name before the account is created | S |
-| 1.8 ([#28](https://github.com/dp9v/erastack-game/issues/28)) | Moderate public rooms | Strangers meet there, but names are not checked and a removed player can come straight back | A removed player cannot rejoin a room. The administrator can only close a room that nobody is connected to | M |
 
 ## Stage 2: better play
 
@@ -51,8 +50,6 @@ Problems found in the first version, and things that could not be tested without
 
 ## Suggested order
 
-1. Merge the first version.
-2. 1.1: small, and noticed by the first users.
-3. 1.8: needed once strangers can join.
-4. Open the game to the public.
-5. Choose from stages 2 to 4 by what players ask for.
+1. 1.1: small, and noticed by the first users.
+2. Open the game to the public.
+3. Choose from stages 2 to 4 by what players ask for.

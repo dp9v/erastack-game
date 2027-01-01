@@ -398,6 +398,99 @@ func TestLimits(t *testing.T) {
 	full.browser().call("POST", roomPath(twoPlayers, ""), setZip("x", 3), 507, nil)
 }
 
+// Uploads in progress count against the disk cap, and give their space back.
+func TestUploadsReserveSpace(t *testing.T) {
+	a := start(t, func(c *Config) {
+		c.Limits.UnpackedBytes = 10 << 20
+		c.Limits.UploadDisk = 15 << 20 // room for one upload at a time
+	})
+	admin := a.browser().login("admin", "adminpass", false)
+	zipped := setZip("x", 3)
+	body, feed := io.Pipe()
+	defer feed.Close()
+	first := make(chan int, 1)
+	go func() {
+		res, err := admin.c.Post(a.url+"/api/sets", "application/zip", body)
+		if err != nil {
+			first <- 0
+			return
+		}
+		res.Body.Close()
+		first <- res.StatusCode
+	}()
+	if _, err := feed.Write(zipped[:10]); err != nil {
+		t.Fatal(err)
+	}
+	reserved := func() int64 {
+		a.srv.diskMu.Lock()
+		defer a.srv.diskMu.Unlock()
+		return a.srv.reserved
+	}
+	for end := time.Now().Add(5 * time.Second); reserved() == 0; time.Sleep(10 * time.Millisecond) {
+		if time.Now().After(end) {
+			t.Fatal("nothing was reserved")
+		}
+	}
+	admin.call("POST", "/api/sets", zipped, 507, nil)
+	feed.Write(zipped[10:])
+	feed.Close()
+	if status := <-first; status != 200 {
+		t.Fatalf("the first upload got %d", status)
+	}
+	admin.call("POST", "/api/sets", zipped, 200, nil)
+	admin.call("POST", "/api/sets", []byte("not a ZIP"), 400, nil)
+	admin.call("POST", roomPath(twoPlayers, ""), zipped, 200, nil)
+	if n := reserved(); n != 0 {
+		t.Errorf("%d bytes are still reserved", n)
+	}
+}
+
+// Only sets that are not public count, and the administrator has no limit.
+func TestPrivateSetLimit(t *testing.T) {
+	a := start(t, func(c *Config) { c.Limits.PrivateSets = 2 })
+	admin := a.browser().login("admin", "adminpass", false)
+	ann := a.browser().login("ann", "password1", true)
+	var first, second struct{ ID string }
+	ann.call("POST", "/api/sets", setZip("one", 3), 200, &first)
+	ann.call("POST", "/api/sets", setZip("two", 3), 200, &second)
+	refused := func() {
+		t.Helper()
+		var got struct{ Error string }
+		ann.call("POST", "/api/sets", setZip("more", 3), 409, &got)
+		if got.Error != "too_many_sets" {
+			t.Errorf("got %q", got.Error)
+		}
+	}
+	refused()
+	ann.call("PUT", "/api/sets/"+first.ID, setZip("one again", 3), 200, nil)
+
+	// Waiting for review is still private, and so is a rejected set.
+	ann.call("POST", "/api/sets/"+first.ID+"/publish", nil, 200, nil)
+	refused()
+	var queue []store.SetInfo
+	admin.call("GET", "/api/admin/review", nil, 200, &queue)
+	version := map[string]string{"versionId": queue[0].VersionID, "reason": "no"}
+	admin.call("POST", "/api/admin/sets/"+first.ID+"/reject", version, 200, nil)
+	refused()
+
+	ann.call("POST", "/api/sets/"+first.ID+"/publish", nil, 200, nil)
+	admin.call("GET", "/api/admin/review", nil, 200, &queue)
+	admin.call("POST", "/api/admin/sets/"+first.ID+"/approve", map[string]string{"versionId": queue[0].VersionID}, 200, nil)
+	// An unpublished change to a public set does not make it private.
+	ann.call("PUT", "/api/sets/"+first.ID, setZip("changed", 3), 200, nil)
+	ann.call("POST", "/api/sets", setZip("three", 3), 200, nil)
+	refused()
+	ann.call("DELETE", "/api/sets/"+second.ID, nil, 200, nil)
+	ann.call("POST", "/api/sets", setZip("four", 3), 200, nil)
+	if dirs, err := os.ReadDir(filepath.Join(a.dir, "sets")); err != nil || len(dirs) != 4 {
+		t.Errorf("images of refused sets are left: %d %v", len(dirs), err)
+	}
+
+	for range 3 {
+		admin.call("POST", "/api/sets", setZip("mine", 3), 200, nil)
+	}
+}
+
 func TestCrossSiteAndPages(t *testing.T) {
 	a := start(t, nil)
 	req, _ := http.NewRequest("POST", a.url+"/api/auth/logout", nil)

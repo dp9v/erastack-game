@@ -27,7 +27,7 @@ export interface Config {
   user: User | null
   providers: string[]
   version: string
-  limits: { zipBytes: number; imageBytes: number; cards: number; players: number; cardsPerHand: number }
+  limits: { zipBytes: number; imageBytes: number; cards: number; players: number; cardsPerHand: number; privateSets: number }
 }
 
 export interface SetInfo {

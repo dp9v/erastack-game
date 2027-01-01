@@ -10,6 +10,7 @@ type Limits struct {
 	UnpackedBytes int64
 	ImageBytes    int64
 	Cards         int
+	PrivateSets   int   // saved and not public, per account; the administrator has no limit
 	UploadDisk    int64 // total for all stored images
 
 	// Rooms
@@ -45,6 +46,7 @@ func Default() Limits {
 		UnpackedBytes: 100 << 20,
 		ImageBytes:    2 << 20,
 		Cards:         500,
+		PrivateSets:   5,
 		UploadDisk:    5 << 30,
 		RoomTTL:       3 * time.Hour,
 		RoomExtension: 3 * time.Hour,

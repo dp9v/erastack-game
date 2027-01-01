@@ -142,6 +142,11 @@ my-set.zip
 **Limits** (configurable, defaults shown): ZIP 50 MB, unpacked 100 MB, 500 cards, 2 MB per image,
 JPEG, PNG or WebP only.
 
+- An account can have 5 private sets. A set is private until the administrator has approved it, so one that waits
+  for review or was rejected counts. Public sets do not count, and replacing a set works at the limit. Accounts over
+  the limit keep their sets. The administrator has no limit.
+- Every upload being processed reserves the unpacked limit under the disk cap, so parallel uploads cannot pass it.
+
 ## 5. Architecture
 
 ```

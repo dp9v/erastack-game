@@ -39,6 +39,7 @@ func FromEnv(getenv func(string) string) (Limits, error) {
 	number("MAX_UNPACKED_MB", 1, func(n int64) { l.UnpackedBytes = n << 20 })
 	number("MAX_IMAGE_MB", 1, func(n int64) { l.ImageBytes = n << 20 })
 	number("MAX_CARDS", 3, func(n int64) { l.Cards = int(n) })
+	number("MAX_PRIVATE_SETS", 1, func(n int64) { l.PrivateSets = int(n) })
 	number("MAX_UPLOAD_DISK_MB", 1, func(n int64) { l.UploadDisk = n << 20 })
 	number("MAX_ROOMS", 1, func(n int64) { l.Rooms = int(n) })
 	number("MAX_ROOMS_PER_IP", 1, func(n int64) { l.RoomsPerIP = int(n) })

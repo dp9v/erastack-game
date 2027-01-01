@@ -13,3 +13,4 @@
 | P9 | guest | Open a broken ZIP, and a file that is no image as a picture | A clear message, the draft is unchanged |
 | P10 | alice | Start a new set while the draft has a title or an event text | Confirmation before the draft is replaced |
 | P11 | alice | Delete the set on "My sets", first cancelling | Cancel keeps it; accept removes it for good |
+| P12 **(proposed)** | alice | With the default limit, save sets until there are 5 private ones, then one more. Send one to review and try again; after admin approves it, try again | "My sets" shows "Private sets: 5 of 5". The sixth is refused with a message about the limit, also while one waits for review, and the draft is kept. After approval it shows 4 of 5 and saving works. Editing an existing set works at the limit |

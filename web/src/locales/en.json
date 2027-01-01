@@ -221,6 +221,7 @@
   "sets": {
     "title": "My sets",
     "lead": "A saved set is private until you publish it and the administrator approves it.",
+    "privateUsed": "Private sets: {{n}} of {{max}}",
     "empty": "You have no saved sets yet.",
     "make": "Make a set",
     "public": "public",
@@ -286,6 +287,7 @@
     "conflict": "The owner has sent a different version. Look at the new one first.",
     "too_many_requests": "Too many attempts. Try again later.",
     "busy": "The server is busy with other uploads. Try again in a moment.",
+    "too_many_sets": "You have reached the limit of private sets. Delete one, or publish one and wait for approval.",
     "server_full": "The server has no space for more uploads.",
     "wrong_login": "The username or password is wrong.",
     "wrong_password": "The current password is wrong.",

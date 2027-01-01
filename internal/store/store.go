@@ -28,6 +28,8 @@ var (
 	ErrNotFound = errors.New("not_found")
 	ErrTaken    = errors.New("username_taken")
 	ErrConflict = errors.New("conflict")
+	// ErrTooManySets means the owner has as many private sets as is allowed.
+	ErrTooManySets = errors.New("too_many_sets")
 )
 
 type Store struct {
@@ -510,13 +512,20 @@ func (s *Store) save(images string, f func(tx *sql.Tx, version string) error) er
 	return err
 }
 
-// CreateSet stores a new private set and takes over the images directory.
+// CreateSet stores a new private set and takes over the images directory. It
+// fails with ErrTooManySets at the limit, which the administrator does not have.
 func (s *Store) CreateSet(ownerID string, set *cardset.Set, images string, now time.Time) (string, error) {
 	id := NewID()
 	err := s.save(images, func(tx *sql.Tx, version string) error {
-		if _, err := tx.Exec("INSERT INTO sets (id, owner_id, created_at, current_version) VALUES (?, ?, ?, ?)",
-			id, ownerID, now.Unix(), version); err != nil {
+		// One statement, so that uploads in parallel cannot pass the limit.
+		res, err := tx.Exec(`INSERT INTO sets (id, owner_id, created_at, current_version) SELECT ?, id, ?, ? FROM users
+			WHERE id = ? AND (admin OR (SELECT COUNT(*) FROM sets WHERE owner_id = users.id AND public_version IS NULL) < ?)`,
+			id, now.Unix(), version, ownerID, s.lim.PrivateSets)
+		if err != nil {
 			return err
+		}
+		if n, err := res.RowsAffected(); err != nil || n == 0 {
+			return errors.Join(err, ErrTooManySets)
 		}
 		return insertVersion(tx, version, id, set, now)
 	})

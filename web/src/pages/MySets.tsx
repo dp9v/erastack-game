@@ -115,6 +115,7 @@ function SetList() {
   const { t, i18n } = useTranslation()
   const text = useText()
   const navigate = useNavigate()
+  const { config } = useApp()
   const { data, error, reload } = useData(api.mySets)
   const task = useTask()
 
@@ -130,6 +131,9 @@ function SetList() {
   return (
     <>
       <ErrorNote error={error ?? task.error} />
+      {data && !config.user?.admin && (
+        <p className="muted">{t('sets.privateUsed', { n: data.filter((s) => !s.public).length, max: config.limits.privateSets })}</p>
+      )}
       {data?.length === 0 && <p className="note">{t('sets.empty')}</p>}
       <ul className="list">
         {data?.map((s) => (

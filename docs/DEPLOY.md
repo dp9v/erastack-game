@@ -60,7 +60,7 @@ in `.env` and run `docker compose up -d` again. Only the account ID and name are
 
 ## Which version runs
 
-The footer of every page shows the version. `/api/version` also gives the commit and the time it was built from, which
+The bottom of the menu shows the version. `/api/version` also gives the commit and the time it was built from, which
 tells two snapshots with the same number apart:
 
 ```bash

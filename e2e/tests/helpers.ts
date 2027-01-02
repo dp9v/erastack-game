@@ -104,3 +104,19 @@ export async function fitsWidth(page: Page) {
   const extra = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
   expect(extra, page.url()).toBeLessThanOrEqual(0)
 }
+
+/** Opens the menu on a narrow screen, where it is closed at first. Tells if it did. */
+export async function openMenu(page: Page) {
+  if (page.viewportSize()!.width >= 1200) return false
+  const button = page.getByRole('banner').getByRole('button', { name: /^(Menu|Меню)$/ })
+  // A menu that has just been closed is reported as open for a moment.
+  await expect(button).toHaveAttribute('aria-expanded', 'false')
+  await button.click()
+  return true
+}
+
+export async function switchToRussian(page: Page) {
+  const opened = await openMenu(page)
+  await page.getByLabel('Interface language').selectOption('ru')
+  if (opened) await page.getByRole('button', { name: 'Закрыть меню' }).click()
+}

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { createRoom, fitsWidth, joinRoom, newPage, playTurn } from './helpers'
+import { createRoom, fitsWidth, joinRoom, newPage, openMenu, playTurn, switchToRussian } from './helpers'
 
 test('two players finish a game from an uploaded ZIP, with a reconnect', async ({ page: ann, browser, contextOptions, baseURL }) => {
   const room = await createRoom(ann, { name: 'Ann', cards: 2 })
@@ -119,7 +119,7 @@ test('players see the same cards in different languages', async ({ page: ann, br
   // The choice is kept, and the interface language is only the first guess.
   await bob.reload()
   await expect(bob.locator('.rail .card')).toHaveText(/Событие/)
-  await ann.getByLabel('Interface language').selectOption('ru')
+  await switchToRussian(ann)
   await expect(ann.locator('.rail .card')).toHaveText(/Событие/)
 })
 
@@ -152,7 +152,7 @@ test('a card is opened large without making a move', async ({ page: ann, browser
 test('unknown rooms and other languages', async ({ page }) => {
   await page.goto('/room/ZZZZZZ')
   await expect(page.getByRole('heading', { name: 'This room is closed' })).toBeVisible()
-  await page.getByLabel('Interface language').selectOption('ru')
+  await switchToRussian(page)
   await expect(page.getByRole('heading', { name: 'Комната закрыта' })).toBeVisible()
   for (const path of ['/', '/create', '/editor', '/login']) {
     await page.goto(path)
@@ -161,9 +161,10 @@ test('unknown rooms and other languages', async ({ page }) => {
   }
 })
 
-test('the footer shows the version of the build', async ({ page }) => {
+test('the menu shows the version of the build', async ({ page }) => {
   await page.goto('/')
-  await expect(page.locator('footer')).toContainText('Erastack e2e')
+  await openMenu(page)
+  await expect(page.locator('#menu')).toContainText('Erastack e2e')
   await expect(page.getByRole('link', { name: 'Developed by dp9v' })).toHaveAttribute('href', 'https://dp9v.github.io')
   await fitsWidth(page)
 })

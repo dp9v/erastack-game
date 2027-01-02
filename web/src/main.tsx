@@ -25,38 +25,162 @@ const onWidthChange = (changed: () => void) => {
   return () => wideScreen.removeEventListener('change', changed)
 }
 
-/** What the menu holds: who is logged in, and the pages. */
-function MenuContent() {
+/** Line icons of the menu, in a 24 by 24 box. */
+const icons = {
+  close: 'M6 6l12 12M18 6L6 18',
+  menu: 'M5 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM15 4v16',
+  updown: 'M8 9l4-4 4 4M8 15l4 4 4-4',
+  guest: 'M12 4a4 4 0 1 0 0 8a4 4 0 1 0 0-8M4 21c0-4 3.5-6 8-6s8 2 8 6',
+  logout: 'M10 4H5v16h5M9 12h11M16 8l4 4-4 4',
+  editor: 'M4 20l1-5L16 4l4 4L9 19z',
+  sets: 'M6 8h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2zM8 4h10a2 2 0 0 1 2 2v11',
+  admin: 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z',
+  language: 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18M3 12h18M12 3c5 5 5 13 0 18M12 3c-5 5-5 13 0 18',
+}
+
+function Icon({ name }: { name: keyof typeof icons }) {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d={icons[name]} />
+    </svg>
+  )
+}
+
+/** Who is logged in. A click opens the actions of the account. */
+function UserBlock({ user }: { user: NonNullable<Config['user']> }) {
   const { t } = useTranslation()
-  const { config, reload } = useApp()
+  const { reload } = useApp()
   const navigate = useNavigate()
+  const [open, setOpen] = useState(false)
+  const block = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!open) return
+    const onPointer = (e: PointerEvent) => {
+      if (!block.current?.contains(e.target as Node)) setOpen(false)
+    }
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return
+      // Escape closes only this list, not the whole menu on a narrow screen.
+      e.preventDefault()
+      setOpen(false)
+      block.current?.querySelector('button')?.focus()
+    }
+    document.addEventListener('pointerdown', onPointer)
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('pointerdown', onPointer)
+      document.removeEventListener('keydown', onKey)
+    }
+  }, [open])
+  return (
+    <div className="user-block" ref={block}>
+      <button className="user-button" aria-expanded={open} onClick={() => setOpen(!open)}>
+        <span className="avatar" aria-hidden="true">
+          {[...user.username][0]?.toUpperCase()}
+        </span>
+        <span className="user-name">
+          <b title={user.username}>{user.username}</b>
+          <small>{t(user.admin ? 'nav.administrator' : 'nav.player')}</small>
+        </span>
+        <Icon name="updown" />
+      </button>
+      {open && (
+        <div className="user-actions">
+          <button
+            className="menu-item"
+            onClick={async () => {
+              await api.logout().catch(() => {})
+              await reload()
+              navigate('/')
+            }}
+          >
+            <Icon name="logout" />
+            {t('nav.logout')}
+          </button>
+        </div>
+      )}
+    </div>
+  )
+}
+
+/** In place of the account: a visitor can play as a guest, or get an account. */
+function GuestBlock() {
+  const { t } = useTranslation()
+  return (
+    <>
+      <div className="guest">
+        <span className="avatar">
+          <Icon name="guest" />
+        </span>
+        <b>{t('nav.guest')}</b>
+      </div>
+      <div className="guest-actions">
+        <Link className="button" to="/login">
+          {t('nav.login')}
+        </Link>
+        <Link className="button quiet" to="/login?new=1">
+          {t('nav.register')}
+        </Link>
+      </div>
+    </>
+  )
+}
+
+function MenuLink({ to, icon, children }: { to: string; icon: keyof typeof icons; children: ReactNode }) {
+  return (
+    <NavLink to={to} className={({ isActive }) => (isActive ? 'menu-item active' : 'menu-item')}>
+      <Icon name={icon} />
+      {children}
+    </NavLink>
+  )
+}
+
+/** What the menu holds: who is logged in, the pages, the interface language and the build. */
+function MenuContent() {
+  const { t, i18n } = useTranslation()
+  const { config } = useApp()
   const user = config.user
   return (
     <>
-      <div className="account-block">
+      <div className="menu-top">
         {user ? (
-          <>
-            <span title={user.username}>{user.username}</span>
-            <button
-              className="link"
-              onClick={async () => {
-                await api.logout().catch(() => {})
-                await reload()
-                navigate('/')
-              }}
-            >
-              {t('nav.logout')}
-            </button>
-          </>
+          <UserBlock user={user} />
         ) : (
-          <NavLink to="/login">{t('nav.login')}</NavLink>
+          <GuestBlock />
         )}
       </div>
       <nav>
-        <NavLink to="/editor">{t('nav.editor')}</NavLink>
-        {user && <NavLink to="/sets">{t('nav.sets')}</NavLink>}
-        {user?.admin && <NavLink to="/admin">{t('nav.admin')}</NavLink>}
+        <MenuLink to="/editor" icon="editor">
+          {t('nav.editor')}
+        </MenuLink>
+        {user && (
+          <MenuLink to="/sets" icon="sets">
+            {t('nav.sets')}
+          </MenuLink>
+        )}
+        {user?.admin && (
+          <MenuLink to="/admin" icon="admin">
+            {t('nav.admin')}
+          </MenuLink>
+        )}
       </nav>
+      <div className="menu-language">
+        <Icon name="language" />
+        <select aria-label={t('nav.language')} value={i18n.language} onChange={(e) => setLanguage(e.target.value)}>
+          {languages.map((l) => (
+            <option key={l} value={l} lang={l}>
+              {languageName(l)}
+            </option>
+          ))}
+        </select>
+      </div>
+      <div className="about">
+        <div>Erastack {config.version}</div>
+        {/* A new tab, so that nobody drops out of a game. */}
+        <a href="https://dp9v.github.io" target="_blank" rel="noreferrer">
+          {t('developedBy', { name: 'dp9v' })}
+        </a>
+      </div>
     </>
   )
 }
@@ -81,9 +205,7 @@ function Drawer({ onClose }: { onClose: () => void }) {
     >
       <div>
         <button className="icon-button" aria-label={t('nav.close')} onClick={close}>
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M6 6l12 12M18 6L6 18" />
-          </svg>
+          <Icon name="close" />
         </button>
         <MenuContent />
       </div>
@@ -116,27 +238,16 @@ function Frame({ children }: { children: ReactNode }) {
 }
 
 function Header({ menuOpen, onMenu }: { menuOpen: boolean; onMenu: () => void }) {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
   return (
     <header className="top">
       <Link to="/" className="logo" aria-label="Erastack">
         <img src="/icon.svg" alt="" width="28" height="28" />
         <span>Erastack</span>
       </Link>
-      <div className="tools">
-        <select aria-label={t('nav.language')} value={i18n.language} onChange={(e) => setLanguage(e.target.value)}>
-          {languages.map((l) => (
-            <option key={l} value={l} lang={l}>
-              {languageName(l)}
-            </option>
-          ))}
-        </select>
-        <button className="icon-button" aria-label={t('nav.menu')} aria-expanded={menuOpen} aria-controls="menu" onClick={onMenu}>
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M4 7h16M4 12h16M4 17h16" />
-          </svg>
-        </button>
-      </div>
+      <button className="icon-button" aria-label={t('nav.menu')} aria-expanded={menuOpen} aria-controls="menu" onClick={onMenu}>
+        <Icon name="menu" />
+      </button>
     </header>
   )
 }
@@ -184,14 +295,6 @@ function App() {
             }
           />
         </Routes>
-        <footer className="foot">
-          <span>Erastack {config.version}</span>
-          {' · '}
-          {/* A new tab, so that nobody drops out of a game. */}
-          <a href="https://dp9v.github.io" target="_blank" rel="noreferrer">
-            {t('developedBy', { name: 'dp9v' })}
-          </a>
-        </footer>
       </Frame>
     </AppContext>
   )

@@ -41,7 +41,7 @@
 
 * { box-sizing: border-box; }
 body { margin: 0; }
-/* The sidebar stands beside the page. The footer stays at the bottom of a short page. */
+/* The sidebar stands beside the page. */
 #root { display: flex; align-items: stretch; min-height: 100dvh; }
 #root > main, .content > main { width: 100%; }
 .content { display: flex; flex: 1; flex-direction: column; min-width: 0; }
@@ -96,19 +96,17 @@ legend { font-weight: 600; padding: 0; margin-bottom: .4rem; }
 .note.error { background: var(--bad-bg); color: #7a1618; }
 
 /* Frame */
-.top { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1rem; padding: .5rem clamp(1rem, 4vw, 2rem) calc(.5rem + 6px); border-bottom: 1px solid var(--edge); }
-/* The header and footer are margins of the map: darker paper, with its scale on the side of the page. */
+.top { display: flex; align-items: center; justify-content: space-between; padding: .5rem .6rem calc(.5rem + 6px) clamp(1rem, 4vw, 2rem); border-bottom: 1px solid var(--edge); }
+/* The header is a margin of the map: darker paper, with its scale on the side of the page. */
 .top { background: var(--scale) 0 100% / 100% 6px no-repeat, var(--grain) var(--tint); }
-.top a, .top .link { color: var(--ink); text-decoration: none; }
-.top a:hover, .top .link:hover { text-decoration: underline; }
+.top a { color: var(--ink); text-decoration: none; }
+.top a:hover { text-decoration: underline; }
 .logo { display: flex; gap: .6rem; align-items: center; font: 700 1.6rem var(--display); min-height: 44px; }
-.tools { display: flex; flex: 1; justify-content: flex-end; align-items: center; gap: .8rem; }
-.top .tools select { width: auto; flex: none; min-height: 40px; padding: .3em .4em; }
 .icon-button { display: grid; place-items: center; flex: none; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 8px; background: none; }
-.icon-button:hover, .top .icon-button[aria-expanded=true] { background: #2f504c1a; }
-.icon-button svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.icon-button:hover { background: #2f504c1a; }
+.icon-button svg, .sidebar svg, .drawer svg { flex: none; width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 /* The menu takes the whole height: a sidebar on a wide screen, else a panel that slides over the page. */
-.sidebar, .drawer > div { background: var(--grain) var(--panel); border-left: 1px solid var(--edge); padding: .6rem; overflow-y: auto; }
+.sidebar, .drawer > div { display: flex; flex-direction: column; background: var(--grain) var(--panel); border-left: 1px solid var(--edge); padding: .6rem; overflow-y: auto; }
 .sidebar { position: sticky; top: 0; flex: none; width: 15rem; height: 100dvh; }
 .sidebar[hidden] { display: none; }
 .drawer { position: fixed; inset: 0 0 0 auto; width: min(18rem, 85vw); height: 100dvh; max-height: none; margin: 0; padding: 0; border: 0; background: none; color: inherit; }
@@ -117,19 +115,26 @@ legend { font-weight: 600; padding: 0; margin-bottom: .4rem; }
 .drawer[open] { animation: slide-in .2s ease-out; }
 @keyframes slide-in { from { transform: translateX(100%); } }
 html:has(.drawer[open]) { overflow: hidden; }
-.drawer .icon-button { margin: 0 0 .4rem auto; }
+.drawer .icon-button { margin: 0 0 .25rem auto; }
+.menu-top { margin-bottom: .6rem; padding-bottom: .6rem; border-bottom: 1px solid var(--line); }
+.user-block { position: relative; }
+.user-button, .menu-item { display: flex; align-items: center; gap: .75rem; width: 100%; min-height: 44px; padding: 0 .6rem; border: 0; border-radius: 8px; background: none; color: var(--ink); text-align: left; text-decoration: none; }
+.user-button { padding-block: .5rem; }
+.user-button:hover, .menu-item:hover { background: #ead3a380; }
+.menu-item.active { background: var(--tint); font-weight: 600; }
+.avatar { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 9px; background: var(--wax); color: var(--on-dark); font-size: 1.1rem; font-weight: 700; }
 /* A long name is cut short. */
-.account-block { display: flex; flex-direction: column; align-items: flex-start; margin-bottom: .6rem; padding: .2rem .8rem .6rem; border-bottom: 1px solid var(--line); }
-.account-block > span { max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-weight: 600; }
-.account-block > a { margin: 0 -.8rem; align-self: stretch; }
-.sidebar nav, .drawer nav { display: grid; gap: .2rem; }
-.sidebar a, .drawer a { display: flex; align-items: center; min-height: 44px; padding: 0 .8rem; border-radius: 6px; color: var(--ink); text-decoration: none; }
-.sidebar a:hover, .drawer a:hover { background: var(--tint); }
-.sidebar a.active, .drawer a.active { background: var(--tint); font-weight: 600; }
+.user-name { display: grid; flex: 1; min-width: 0; line-height: 1.35; }
+.user-name b { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-weight: 600; }
+.user-name small { color: var(--soft); }
+.user-actions { position: absolute; z-index: 1; inset: calc(100% + 4px) 0 auto; padding: .3rem; border: 1px solid var(--edge); border-radius: 8px; background: var(--panel); box-shadow: 0 6px 18px #213a3840; }
+.sidebar nav, .drawer nav { display: grid; gap: .2rem; margin-bottom: 1rem; }
+.menu-language { display: flex; align-items: center; gap: .75rem; margin-top: auto; padding: 0 0 .6rem .6rem; }
+.menu-language select { flex: 1; min-width: 0; }
+.about { padding: .6rem .6rem .2rem; border-top: 1px solid var(--line); font-size: .85rem; color: var(--soft); }
+.about a { color: inherit; }
 .page { max-width: 960px; margin: 0 auto; padding: 1.5rem clamp(1rem, 4vw, 2rem) 4rem; }
 .page.narrow { max-width: 600px; }
-
-.foot { margin-top: auto; padding: calc(1rem + 6px) 1rem 1rem; border-top: 1px solid var(--edge); background: var(--scale) 0 0 / 100% 6px no-repeat, var(--grain) var(--tint); text-align: center; font-size: .85rem; color: var(--soft); }
 
 /* Home */
 /* The logo lines up with the page below. The menu button stays at the edge, next to the sidebar. */
@@ -301,7 +306,6 @@ summary { cursor: pointer; font-weight: 600; min-height: 36px; }
 }
 @media (max-width: 560px) {
   .logo { gap: .4rem; font-size: 1.3rem; }
-  .tools { gap: .4rem; font-size: .9rem; }
   .card { --w: 134px; min-height: 180px; }
   .card img { height: 72px; }
   .edit-card { grid-template-columns: 1.4rem 1fr; }

@@ -289,16 +289,19 @@ docs/
 8. My sets (set owners), with review status, deletion dates, the Publish button and the request to delete the account.
 9. Administration: users, deletion requests, sets, the review queue and active rooms with their closing times.
 
-Every page has a footer with the version of the build (the release or snapshot number, or `dev` for a local build)
-and a link to the developer's page, <https://dp9v.github.io>.
+The header is set apart from the page: it is on darker paper, edged with the black and white scale of a map. It holds
+the logo with the title and the menu button. There is no footer.
 
-The header and footer are set apart from the page: both are on darker paper, edged with the black and white scale of a
-map. The footer stays at the bottom of a short page.
+The menu takes the whole height on the right. From top to bottom it has:
+- the first letter of the username, the username and the role (player or administrator); a click on them shows
+  "Log out". A guest sees "Log in" instead;
+- the links to the card editor, "My sets" and Administration, with icons;
+- the choice of the interface language;
+- the version of the build (the release or snapshot number, or `dev` for a local build) and a link to the developer's
+  page, <https://dp9v.github.io>.
 
-The header holds the logo with the title, the choice of the interface language and the menu button. The menu takes the
-whole height on the right: at the top the name of the logged-in user with "Log out" (or "Log in" for a guest), below it
-the links to the card editor, "My sets" and Administration. On a screen at least 1200 px wide it is a sidebar beside the
-page, open by default; on a narrower one it slides over the page. The button opens and closes it.
+On a screen at least 1200 px wide the menu is a sidebar beside the page, open by default; on a narrower one it slides
+over the page. The button opens and closes it.
 
 Every screen works on phones and computers. On a phone the timeline scrolls, and cards are placed by
 tapping a card and then a slot, with no dragging required. Every card has a button that opens it large, with all of

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { fitsWidth, login, unique } from './helpers'
+import { fitsWidth, login, openMenu, switchToRussian, unique } from './helpers'
 
 test('the menu is a sidebar on a wide screen and slides over a narrow one', async ({ page, isMobile }) => {
   const name = unique('header-').padEnd(30, 'x')
@@ -46,13 +46,26 @@ test('the menu is a sidebar on a wide screen and slides over a narrow one', asyn
   }
   await expect(page).toHaveURL(/\/editor$/)
 
-  await header.getByLabel('Interface language').selectOption('ru')
+  await expect(page.getByRole('contentinfo')).toHaveCount(0)
+  await switchToRussian(page)
+  await openMenu(page)
   await fitsWidth(page)
-  const openMenu = () => (isMobile ? header.getByRole('button', { name: 'Меню' }).click() : Promise.resolve())
-  await openMenu()
-  await panel.getByRole('button', { name: 'Выйти' }).click()
+  const account = panel.getByRole('button', { name })
+  const logout = panel.getByRole('button', { name: 'Выйти' })
+  await expect(account).toContainText('Игрок')
+  await expect(logout).toHaveCount(0)
+  await account.click()
+  await expect(logout).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(logout).toHaveCount(0)
+  await expect(panel).toBeVisible()
+  await account.click()
+  await panel.getByText('Erastack e2e').click()
+  await expect(logout).toHaveCount(0)
+  await account.click()
+  await logout.click()
   await expect(page).toHaveURL(/\/$/)
-  await openMenu()
+  await openMenu(page)
   await expect(panel.getByRole('link', { name: 'Войти' })).toBeVisible()
 })
 

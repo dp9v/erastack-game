@@ -8,7 +8,7 @@
   "by": "by {{name}}",
   "cardLanguage": "Card language",
   "developedBy": "Developed by {{name}}",
-  "nav": { "editor": "Card editor", "sets": "My sets", "admin": "Administration", "login": "Log in", "logout": "Log out", "close": "Close menu", "menu": "Menu", "language": "Interface language" },
+  "nav": { "editor": "Card editor", "sets": "My sets", "admin": "Administration", "login": "Log in", "logout": "Log out", "player": "Player", "administrator": "Administrator", "close": "Close menu", "menu": "Menu", "language": "Interface language" },
   "phase": { "lobby": "waiting for players", "playing": "playing", "finished": "finished" },
   "home": {
     "title": "What came first?",

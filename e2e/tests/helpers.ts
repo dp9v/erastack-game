@@ -104,3 +104,17 @@ export async function fitsWidth(page: Page) {
   const extra = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
   expect(extra, page.url()).toBeLessThanOrEqual(0)
 }
+
+/** Opens the menu where it is closed, as on a phone. Tells if it did. */
+export async function openMenu(page: Page) {
+  const button = page.getByRole('banner').getByRole('button', { name: /^(Menu|Меню)$/ })
+  if ((await button.getAttribute('aria-expanded')) === 'true') return false
+  await button.click()
+  return true
+}
+
+export async function switchToRussian(page: Page) {
+  const opened = await openMenu(page)
+  await page.getByLabel('Interface language').selectOption('ru')
+  if (opened) await page.getByRole('button', { name: 'Закрыть меню' }).click()
+}

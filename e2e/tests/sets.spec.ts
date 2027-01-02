@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { createRoom, fitsWidth, login, loginAdmin, newPage, png, unique, zipFile } from './helpers'
+import { createRoom, fitsWidth, login, loginAdmin, newPage, openAdmin, png, unique, zipFile } from './helpers'
 
 test('a set is made, downloaded, reopened, published, approved and played', async ({ page, browser, contextOptions, baseURL }) => {
   const title = unique('Set ')
@@ -65,6 +65,12 @@ test('a set is made, downloaded, reopened, published, approved and played', asyn
   await loginAdmin(admin)
   await admin.goto('/admin')
   const item = admin.locator('.review', { hasText: title })
+  await item.getByRole('button', { name: 'Check with an AI chat' }).click()
+  await expect(item.getByRole('textbox', { name: 'Prompt' })).toHaveValue(/all 3 of them/)
+  await expect(item.getByRole('button', { name: 'Copy the prompt' })).toBeVisible()
+  await fitsWidth(admin)
+  await item.getByRole('button', { name: 'Check with an AI chat' }).click()
+  await expect(item.getByRole('textbox', { name: 'Prompt' })).toHaveCount(0)
   await item.getByRole('button', { name: 'Show cards' }).click()
   await expect(item.locator('.card')).toHaveCount(3)
   // Cards without their own picture show the clock.
@@ -179,13 +185,13 @@ test('the administrator manages users and rooms', async ({ page, browser, contex
   page.on('dialog', (d) => d.accept())
   await loginAdmin(page)
   await page.goto('/admin')
-  await page.getByRole('button', { name: 'Rooms' }).click()
+  await openAdmin(page, 'Rooms')
   const row = page.locator('.list li', { hasText: room })
   const closing = await row.locator('.muted').innerText()
   await row.getByRole('button', { name: 'Extend' }).click()
   await expect(row.locator('.muted')).not.toHaveText(closing)
 
-  await page.getByRole('button', { name: 'Users' }).click()
+  await openAdmin(page, 'Users')
   const user = page.locator('.list li', { hasText: name })
   await user.getByRole('button', { name: 'Reset password' }).click()
   const password = await user.locator('code').innerText()

@@ -1,31 +1,29 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Navigate } from 'react-router'
+import { Navigate, useParams } from 'react-router'
 import { api, type DeletionRequest, type SetInfo } from '../api'
+import { adminSections } from '../admin'
 import { calendar, clock } from '../dates'
+import { reviewPrompt } from '../import'
 import { languageNames, pickLanguage } from '../languages'
 import { cardDate, download, readZip, type Draft, type DraftCard } from '../sets'
 import { ErrorNote, EventCard, Field, LanguageTabs, useApp, useData, useTask, useText } from '../ui'
+import { Prompt } from './Import'
 
-const tabs = { review: Review, sets: Sets, users: Users, deletions: Deletions, rooms: Rooms }
-type Tab = keyof typeof tabs
+const sections = { review: Review, sets: Sets, users: Users, deletions: Deletions, rooms: Rooms }
 
+/** One section of the administration. The menu has the links to them. */
 export function Admin() {
   const { t } = useTranslation()
   const { config } = useApp()
-  const [tab, setTab] = useState<Tab>('review')
+  const { section } = useParams()
   if (!config.user?.admin) return <Navigate to="/" replace />
-  const View = tabs[tab]
+  const name = adminSections.find((x) => x === section)
+  if (!name) return <Navigate to={`/admin/${adminSections[0]}`} replace />
+  const View = sections[name]
   return (
     <main className="page">
-      <h1>{t('admin.title')}</h1>
-      <div className="tabs">
-        {(Object.keys(tabs) as Tab[]).map((x) => (
-          <button key={x} aria-pressed={x === tab} onClick={() => setTab(x)}>
-            {t(`admin.${x}`)}
-          </button>
-        ))}
-      </div>
+      <h1>{t(`admin.${name}`)}</h1>
       <View />
     </main>
   )
@@ -65,10 +63,16 @@ function ReviewItem(props: {
   const { set, answer, answering } = props
   const { t, i18n } = useTranslation()
   const [cards, setCards] = useState<Draft>()
+  const [shown, setShown] = useState({ cards: false, prompt: false })
   const [picked, setPicked] = useState<string>()
   const lang = picked ?? pickLanguage(set.languages, i18n.language)
   const [reason, setReason] = useState<string>()
   const { busy, error, run } = useTask()
+  const toggle = (what: 'cards' | 'prompt') =>
+    run(async () => {
+      if (!cards) setCards(await readZip(await api.setZip(set.id, true)))
+      setShown((s) => ({ ...s, [what]: !s[what] }))
+    })
   return (
     <li className="set review">
       <div>
@@ -79,8 +83,11 @@ function ReviewItem(props: {
         {set.description[lang] && <span>{set.description[lang]}</span>}
       </div>
       <span className="actions">
-        <button className="link" disabled={busy} onClick={() => run(async () => setCards(cards ? undefined : await readZip(await api.setZip(set.id, true))))}>
-          {cards ? t('admin.hideCards') : t('admin.showCards')}
+        <button className="link" disabled={busy} onClick={() => toggle('cards')}>
+          {t(shown.cards ? 'admin.hideCards' : 'admin.showCards')}
+        </button>
+        <button className="link" disabled={busy} aria-expanded={shown.prompt} onClick={() => toggle('prompt')}>
+          {t('admin.askAI')}
         </button>
         <button className="button" disabled={answering} onClick={() => answer(set.id, () => api.admin.approve(set.id, set.versionId))}>
           {t('admin.approve')}
@@ -106,7 +113,12 @@ function ReviewItem(props: {
           </button>
         </form>
       )}
-      {cards && (
+      {cards && shown.prompt && (
+        <div className="stack wide">
+          <Prompt text={reviewPrompt(cards, i18n.language)} hint={t('admin.askAIHint')} />
+        </div>
+      )}
+      {cards && shown.cards && (
         <div className="wide">
           {set.languages.length > 1 && <LanguageTabs languages={set.languages} value={lang} onChange={setPicked} />}
           <div className="preview">

@@ -132,6 +132,9 @@ my-set.zip
 - To publish a set, its owner clicks **Publish**. It is sent for review and becomes public only after the
   administrator approves it.
 - The administrator can reject it, with a reason, or remove a public set.
+- Every set in the review queue has a prompt to copy into any AI chat, which asks it to check the dates and texts. It has
+  all texts and dates of the set but no pictures. The game does not contact an AI service itself, and the decision stays
+  with the administrator.
 - Editing a public set only means the new version needs approval. The old version keeps working normally until
   then.
 
@@ -295,7 +298,8 @@ the logo with the title and the menu button. There is no footer.
 The menu takes the whole height on the right. From top to bottom it has:
 - the first letter of the username, the username and the role (player or administrator); a click on them shows
   "Log out". A guest sees "Guest" instead, with the buttons "Log in" and "Sign up";
-- the links to the card editor, "My sets" and Administration, with icons;
+- the links to the card editor and "My sets", with icons. For the administrator also "Administration", which opens a
+  list of its sections: review, sets, users, deletion requests and rooms. Each section is a page with its own address;
 - the choice of the interface language;
 - the version of the build (the release or snapshot number, or `dev` for a local build) and a link to the developer's
   page, <https://dp9v.github.io>.

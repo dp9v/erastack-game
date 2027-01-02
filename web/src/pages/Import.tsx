@@ -52,7 +52,7 @@ export function ImportTools(props: Props) {
   )
 }
 
-function Prompt({ text }: { text: string }) {
+export function Prompt({ text, hint }: { text: string; hint?: string }) {
   const { t } = useTranslation()
   const id = useId()
   return (
@@ -65,7 +65,7 @@ function Prompt({ text }: { text: string }) {
           <CopyButton text={text} label={t('import.copy')} done={t('import.copied')} />
         </div>
       </div>
-      <p className="muted">{t('import.next')}</p>
+      <p className="muted">{hint ?? t('import.next')}</p>
     </>
   )
 }

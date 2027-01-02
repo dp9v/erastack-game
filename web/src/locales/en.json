@@ -257,6 +257,8 @@
     "update": "new version of a public set",
     "showCards": "Show cards",
     "hideCards": "Hide cards",
+    "askAI": "Check with an AI chat",
+    "askAIHint": "Send it to any AI chat. It gets the texts and dates but not the pictures, so look at those yourself. AI makes mistakes: check what it finds before you decide.",
     "approve": "Approve",
     "reject": "Reject…",
     "reason": "Reason, shown to the owner",

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { fitsWidth, login, openMenu, switchToRussian, unique } from './helpers'
+import { fitsWidth, login, loginAdmin, openAdmin, openMenu, switchToRussian, unique } from './helpers'
 
 test('the menu is a sidebar on a wide screen and slides over a narrow one', async ({ page, isMobile }) => {
   const name = unique('header-').padEnd(30, 'x')
@@ -16,7 +16,7 @@ test('the menu is a sidebar on a wide screen and slides over a narrow one', asyn
     await menu.click()
     await expect(drawer.getByRole('link', { name: 'My sets' })).toBeVisible()
     await expect(drawer.getByText(name)).toBeVisible()
-    await expect(drawer.getByRole('link', { name: 'Administration' })).toHaveCount(0)
+    await expect(drawer.getByRole('button', { name: 'Administration' })).toHaveCount(0)
     expect((await drawer.boundingBox())!.height).toBe(page.viewportSize()!.height)
     await fitsWidth(page)
     await page.keyboard.press('Escape')
@@ -36,7 +36,7 @@ test('the menu is a sidebar on a wide screen and slides over a narrow one', asyn
   } else {
     await expect(panel.getByText(name)).toBeVisible()
     await expect(page.getByRole('link', { name: 'My sets' })).toBeVisible()
-    await expect(page.getByRole('link', { name: 'Administration' })).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'Administration' })).toHaveCount(0)
     await fitsWidth(page)
     await menu.click()
     await expect(editor).toBeHidden()
@@ -84,4 +84,24 @@ test('the menu button stays next to the sidebar on a big screen', async ({ page,
     const sidebar = (await page.locator('#menu').boundingBox())!
     expect(sidebar.x - button.x - button.width, path).toBeLessThanOrEqual(40)
   }
+})
+
+test('the sections of the administration are a list in the menu', async ({ page }) => {
+  await loginAdmin(page)
+  await openMenu(page)
+  const group = page.getByRole('button', { name: 'Administration' })
+  const users = page.getByRole('link', { name: 'Users' })
+  await expect(users).toBeHidden()
+  await group.click()
+  await expect(users).toBeVisible()
+  await group.click()
+  await expect(users).toBeHidden()
+  await group.click()
+  await users.click()
+  await expect(page).toHaveURL(/\/admin\/users$/)
+  await page.reload()
+  await expect(page.getByRole('heading', { name: 'Users' })).toBeVisible()
+  await openAdmin(page, 'Rooms')
+  await page.goto('/admin')
+  await expect(page).toHaveURL(/\/admin\/review$/)
 })

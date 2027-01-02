@@ -2,7 +2,7 @@
 
 | ID | Actors | Steps | Expected |
 |---|---|---|---|
-| M1 | admin | Open review, sets, users and rooms | They include the sets waiting for review, sets, users and rooms that the run created |
+| M1 | admin | In the menu open "Administration" and follow its links: review, sets, users, deletion requests and rooms; reload one of them | They include the sets waiting for review, sets, users and rooms that the run created |
 | M2 | admin, alice | Extend alice's room | The closing time moves 3 hours, also on alice's open page |
 | M3 | admin, bob | Reset bob's password | Shown once, after a confirmation; the old one fails, the new one works and bob is logged out elsewhere |
 | M4 | admin, bob | Block bob while logged in, then unblock | Bob is logged out; logging in says "This account is blocked." until unblocked |

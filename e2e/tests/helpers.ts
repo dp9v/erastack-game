@@ -120,3 +120,12 @@ export async function switchToRussian(page: Page) {
   await page.getByLabel('Interface language').selectOption('ru')
   if (opened) await page.getByRole('button', { name: 'Закрыть меню' }).click()
 }
+
+/** Opens a section of the administration from the menu. */
+export async function openAdmin(page: Page, section: string) {
+  await openMenu(page)
+  const group = page.getByRole('button', { name: 'Administration' })
+  if ((await group.getAttribute('aria-expanded')) === 'false') await group.click()
+  await page.getByRole('link', { name: section, exact: true }).click()
+  await expect(page.getByRole('heading', { name: section, level: 1 })).toBeVisible()
+}

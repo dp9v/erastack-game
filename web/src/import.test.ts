@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { applyCards, applyTranslation, cardId, type CardImport, cardsPrompt, eventsOf, formatPrompt, parseImport, translated, type TranslationImport, translationPrompt } from './import'
+import { applyCards, applyTranslation, cardId, type CardImport, cardsPrompt, eventsOf, formatPrompt, parseImport, reviewPrompt, translated, type TranslationImport, translationPrompt } from './import'
 import { type Draft, type DraftCard, emptyCard, emptyDraft, missing } from './sets'
 
 const card = (text: DraftCard['text'], more: Partial<DraftCard> = {}): DraftCard => ({ ...emptyCard(), text, year: '1969', ...more })
@@ -132,4 +132,23 @@ test('the example in the prompt is in the format that can be imported', () => {
   const found = cards(prompt.slice(prompt.indexOf('{\n'), prompt.lastIndexOf('}') + 1))
   expect(found.languages).toEqual(['ru', 'en'])
   expect(found.cards.map((c) => c.problem)).toEqual([undefined, undefined])
+})
+
+test('the prompt for a review has the whole set', () => {
+  const d = { ...draft(card({ en: 'Moon', ru: 'Луна' }, { month: 7, day: '20' }), card({ en: 'Caesar', ru: 'Цезарь' }, { year: '44', bc: true })), languages: ['ru', 'en'] }
+  const prompt = reviewPrompt(d, 'en')
+  expect(prompt).toContain('all 2 of them')
+  expect(prompt).toContain('Answer in English ("en")')
+  expect(prompt).toContain('for the author in Russian ("ru")')
+  expect(prompt).toContain('between the languages')
+  expect(JSON.parse(prompt.slice(prompt.indexOf('{\n')))).toEqual({
+    languages: ['ru', 'en'],
+    title: { en: 'Mine' },
+    description: {},
+    cards: [
+      { n: 1, text: { en: 'Moon', ru: 'Луна' }, date: { year: 1969, month: 7, day: 20 } },
+      { n: 2, text: { en: 'Caesar', ru: 'Цезарь' }, date: { year: -44 } },
+    ],
+  })
+  expect(reviewPrompt(draft(card({ en: 'Moon' })), 'ru')).not.toContain('between the languages')
 })

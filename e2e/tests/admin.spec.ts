@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { createRoom, fitsWidth, login, loginAdmin, newPage, openMenu, unique, zipFile } from './helpers'
+import { createRoom, fitsWidth, login, loginAdmin, newPage, openAdmin, openMenu, unique, zipFile } from './helpers'
 
 test('the running build reports itself', async ({ page, request }) => {
   const build = await (await request.get('/api/version')).json()
@@ -25,7 +25,7 @@ test('the administrator deletes a user and closes a room', async ({ page, browse
   let answer = false
   admin.on('dialog', (d) => (answer ? d.accept() : d.dismiss()))
 
-  await admin.getByRole('button', { name: 'Users' }).click()
+  await openAdmin(admin, 'Users')
   const user = admin.locator('.list li', { hasText: name })
   await expect(admin.locator('.list li', { has: admin.getByText('admin', { exact: true }) }).getByRole('button')).toHaveCount(0)
   await fitsWidth(admin)
@@ -38,7 +38,7 @@ test('the administrator deletes a user and closes a room', async ({ page, browse
   await page.reload()
   await expect(page.getByRole('heading', { name: 'Log in' })).toBeVisible()
 
-  await admin.getByRole('button', { name: 'Rooms' }).click()
+  await openAdmin(admin, 'Rooms')
   const room = admin.locator('.list li', { hasText: code })
   await fitsWidth(admin)
   answer = false
@@ -134,7 +134,7 @@ test('a user asks to delete the account, and the administrator keeps a public se
   await page.getByRole('button', { name: 'Delete my account' }).click()
   await expect(page.getByRole('status')).toContainText('The administrator has to approve it')
 
-  await admin.getByRole('button', { name: 'Deletion requests' }).click()
+  await openAdmin(admin, 'Deletion requests')
   const request = admin.locator('.list li', { hasText: name })
   await request.getByRole('checkbox', { name: title }).check()
   await fitsWidth(admin)
@@ -143,6 +143,6 @@ test('a user asks to delete the account, and the administrator keeps a public se
 
   await page.reload()
   await expect(page.getByRole('heading', { name: 'Log in' })).toBeVisible()
-  await admin.getByRole('button', { name: 'Sets', exact: true }).click()
+  await openAdmin(admin, 'Sets')
   await expect(admin.locator('.list li', { hasText: title })).toContainText('by admin')
 })

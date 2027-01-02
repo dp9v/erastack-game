@@ -133,6 +133,12 @@ html:has(.drawer[open]) { overflow: hidden; }
 .user-name small { color: var(--soft); }
 .user-actions { position: absolute; z-index: 1; inset: calc(100% + 4px) 0 auto; padding: .3rem; border: 1px solid var(--edge); border-radius: 8px; background: var(--panel); box-shadow: 0 6px 18px #213a3840; }
 .sidebar nav, .drawer nav { display: grid; gap: .2rem; margin-bottom: 1rem; }
+.menu-item > span { flex: 1; }
+.menu-item > span + svg { width: 18px; height: 18px; transition: transform .15s; }
+.menu-item[aria-expanded=true] > span + svg { transform: rotate(90deg); }
+/* The line goes down from the middle of the icon. */
+.submenu { margin: .2rem 0 0 calc(.6rem + 11px); padding-left: .6rem; border-left: 1px solid var(--line); }
+.submenu:not([hidden]) { display: grid; gap: .1rem; }
 .menu-language { display: flex; align-items: center; gap: .75rem; margin-top: auto; padding: 0 0 .6rem .6rem; }
 .menu-language select { flex: 1; min-width: 0; }
 .about { padding: .6rem .6rem .2rem; border-top: 1px solid var(--line); font-size: .85rem; color: var(--soft); }

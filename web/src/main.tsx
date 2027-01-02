@@ -6,6 +6,7 @@ import { StrictMode, useCallback, useEffect, useRef, useState, useSyncExternalSt
 import { createRoot } from 'react-dom/client'
 import { useTranslation } from 'react-i18next'
 import { BrowserRouter, Link, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router'
+import { adminSections } from './admin'
 import { api, type Config } from './api'
 import { setLanguage } from './i18n'
 import { languageName, languages } from './languages'
@@ -29,6 +30,7 @@ const onWidthChange = (changed: () => void) => {
 const icons = {
   close: 'M6 6l12 12M18 6L6 18',
   menu: 'M5 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM15 4v16',
+  chevron: 'M9 6l6 6-6 6',
   updown: 'M8 9l4-4 4 4M8 15l4 4 4-4',
   guest: 'M12 4a4 4 0 1 0 0 8a4 4 0 1 0 0-8M4 21c0-4 3.5-6 8-6s8 2 8 6',
   logout: 'M10 4H5v16h5M9 12h11M16 8l4 4-4 4',
@@ -135,6 +137,29 @@ function MenuLink({ to, icon, children }: { to: string; icon: keyof typeof icons
   )
 }
 
+/** The sections of the administration. The list is open at first on their pages. */
+function AdminMenu() {
+  const { t } = useTranslation()
+  const { pathname } = useLocation()
+  const [open, setOpen] = useState(pathname.startsWith('/admin'))
+  return (
+    <div>
+      <button className="menu-item" aria-expanded={open} aria-controls="admin-menu" onClick={() => setOpen(!open)}>
+        <Icon name="admin" />
+        <span>{t('nav.admin')}</span>
+        <Icon name="chevron" />
+      </button>
+      <div id="admin-menu" className="submenu" hidden={!open}>
+        {adminSections.map((x) => (
+          <NavLink key={x} to={`/admin/${x}`} className={({ isActive }) => (isActive ? 'menu-item active' : 'menu-item')}>
+            {t(`admin.${x}`)}
+          </NavLink>
+        ))}
+      </div>
+    </div>
+  )
+}
+
 /** What the menu holds: who is logged in, the pages, the interface language and the build. */
 function MenuContent() {
   const { t, i18n } = useTranslation()
@@ -158,11 +183,7 @@ function MenuContent() {
             {t('nav.sets')}
           </MenuLink>
         )}
-        {user?.admin && (
-          <MenuLink to="/admin" icon="admin">
-            {t('nav.admin')}
-          </MenuLink>
-        )}
+        {user?.admin && <AdminMenu />}
       </nav>
       <div className="menu-language">
         <Icon name="language" />
@@ -284,7 +305,7 @@ function App() {
           <Route path="/room/:code" element={<Room />} />
           <Route path="/editor" element={<Editor />} />
           <Route path="/sets" element={<MySets />} />
-          <Route path="/admin" element={<Admin />} />
+          <Route path="/admin/:section?" element={<Admin />} />
           <Route
             path="*"
             element={

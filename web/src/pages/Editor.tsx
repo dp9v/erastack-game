@@ -34,6 +34,7 @@ export function Editor() {
   const [picked, setPicked] = useState<string>()
   const [unsaved, setUnsaved] = useState<unknown>()
   const { busy, error, run } = useTask()
+  const autosave = useRef<number>(undefined)
 
   useEffect(() => {
     loadDraft().then((d) => setDraft(d ?? emptyDraft(i18n.language)))
@@ -41,13 +42,13 @@ export function Editor() {
   }, [])
   useEffect(() => {
     if (!draft) return
-    const timer = setTimeout(() => {
+    autosave.current = window.setTimeout(() => {
       storeDraft(draft).then(
         () => setUnsaved(undefined),
         () => setUnsaved(new ApiError('draft_not_kept')),
       )
     }, 400)
-    return () => clearTimeout(timer)
+    return () => clearTimeout(autosave.current)
   }, [draft])
 
   if (!draft) return <main className="page muted">{t('loading')}</main>
@@ -191,6 +192,8 @@ export function Editor() {
             onClick={() =>
               run(async () => {
                 const { id } = await api.saveSet(await pack(), draft.setId)
+                // A delayed save of the draft without the id must not come after this one.
+                clearTimeout(autosave.current)
                 await storeDraft({ ...draft, setId: id })
                 navigate('/sets')
               })

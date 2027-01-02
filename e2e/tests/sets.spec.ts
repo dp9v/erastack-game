@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { createRoom, fitsWidth, login, loginAdmin, newPage, png, unique } from './helpers'
+import { createRoom, fitsWidth, login, loginAdmin, newPage, png, unique, zipFile } from './helpers'
 
 test('a set is made, downloaded, reopened, published, approved and played', async ({ page, browser, contextOptions, baseURL }) => {
   const title = unique('Set ')
@@ -224,4 +224,31 @@ test('a user changes their password, which logs out other devices', async ({ pag
   await login(other, name, 'password-2')
   await page.reload()
   await expect(page.getByRole('heading', { name: 'My sets' })).toBeVisible()
+})
+
+test('a set just saved opens for editing without a question about the draft', async ({ page }) => {
+  const title = unique('Quick ')
+  // The browser is slow to keep the saved draft, so the delayed save of the editor comes due meanwhile.
+  await page.addInitScript(() => {
+    const put = IDBObjectStore.prototype.put
+    IDBObjectStore.prototype.put = function (value, key) {
+      const request = put.call(this, value, key)
+      if (value.setId) for (const end = performance.now() + 600; performance.now() < end; );
+      return request
+    }
+  })
+  await login(page, unique('quick'), 'password-1', true)
+  await page.goto('/editor')
+  await page.locator('.row input[type=file]').setInputFiles(zipFile(title, 1))
+  await expect(page.getByLabel('Set name')).toHaveValue(title)
+  await page.getByRole('button', { name: 'Save to my sets' }).click()
+
+  const questions: string[] = []
+  page.on('dialog', (d) => {
+    questions.push(d.message())
+    void d.accept()
+  })
+  await page.locator('.list li', { hasText: title }).getByRole('button', { name: 'Edit' }).click()
+  await expect(page.getByRole('button', { name: 'Save changes' })).toBeVisible()
+  expect(questions).toEqual([])
 })

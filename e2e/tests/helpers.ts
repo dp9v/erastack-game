@@ -105,10 +105,12 @@ export async function fitsWidth(page: Page) {
   expect(extra, page.url()).toBeLessThanOrEqual(0)
 }
 
-/** Opens the menu where it is closed, as on a phone. Tells if it did. */
+/** Opens the menu on a narrow screen, where it is closed at first. Tells if it did. */
 export async function openMenu(page: Page) {
+  if (page.viewportSize()!.width >= 1200) return false
   const button = page.getByRole('banner').getByRole('button', { name: /^(Menu|Меню)$/ })
-  if ((await button.getAttribute('aria-expanded')) === 'true') return false
+  // A menu that has just been closed is reported as open for a moment.
+  await expect(button).toHaveAttribute('aria-expanded', 'false')
   await button.click()
   return true
 }

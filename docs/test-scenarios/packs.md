@@ -9,7 +9,7 @@
 | P5 | alice | Remove a language, first cancelling the confirmation | Cancel keeps the texts; accept removes them |
 | P6 | guest | Download the set as a ZIP, start a new one, open the ZIP | Same cards, dates, languages and pictures |
 | P7 | guest | Import JSON: not JSON, one bad card among good ones, then add and replace | The preview explains the problems; only good cards are imported |
-| P8 | guest | Make the AI prompts (new cards, own list, translation) and copy them | Each prompt contains the topic, the list or the texts to translate |
+| P8 | guest | Make the AI prompts (new cards, own list, translation) and copy them | Each prompt is shown, and its text can be pasted elsewhere |
 | P9 | guest | Open a broken ZIP, and a file that is no image as a picture | A clear message, the draft is unchanged |
 | P10 | alice | Start a new set while the draft has a title or an event text | Confirmation before the draft is replaced |
 | P11 | alice | Delete the set on "My sets", first cancelling | Cancel keeps it; accept removes it for good |

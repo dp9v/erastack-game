@@ -55,3 +55,14 @@ test('the menu is a sidebar on a wide screen and slides over a narrow one', asyn
   await openMenu()
   await expect(panel.getByRole('link', { name: 'Войти' })).toBeVisible()
 })
+
+test('the menu button stays next to the sidebar on a big screen', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'A phone has no sidebar')
+  await page.setViewportSize({ width: 2560, height: 1300 })
+  for (const path of ['/', '/editor']) {
+    await page.goto(path)
+    const button = (await page.getByRole('banner').getByRole('button', { name: 'Menu' }).boundingBox())!
+    const sidebar = (await page.locator('#menu').boundingBox())!
+    expect(sidebar.x - button.x - button.width, path).toBeLessThanOrEqual(40)
+  }
+})

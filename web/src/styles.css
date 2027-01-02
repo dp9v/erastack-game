@@ -118,11 +118,15 @@ html:has(.drawer[open]) { overflow: hidden; }
 .drawer .icon-button { margin: 0 0 .25rem auto; }
 .menu-top { margin-bottom: .6rem; padding-bottom: .6rem; border-bottom: 1px solid var(--line); }
 .user-block { position: relative; }
-.user-button, .menu-item { display: flex; align-items: center; gap: .75rem; width: 100%; min-height: 44px; padding: 0 .6rem; border: 0; border-radius: 8px; background: none; color: var(--ink); text-align: left; text-decoration: none; }
-.user-button { padding-block: .5rem; }
+.user-button, .guest, .menu-item { display: flex; align-items: center; gap: .75rem; width: 100%; min-height: 44px; padding: 0 .6rem; border: 0; border-radius: 8px; background: none; color: var(--ink); text-align: left; text-decoration: none; }
+.user-button, .guest { padding-block: .5rem; }
 .user-button:hover, .menu-item:hover { background: #ead3a380; }
 .menu-item.active { background: var(--tint); font-weight: 600; }
 .avatar { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 9px; background: var(--wax); color: var(--on-dark); font-size: 1.1rem; font-weight: 700; }
+.guest b { font-weight: 600; }
+.guest .avatar { background: var(--tint); color: var(--ink); }
+.guest-actions { display: flex; flex-wrap: wrap; gap: .5rem; padding: .3rem .1rem 0; }
+.guest-actions .button { flex: 1 1 auto; padding-inline: .7em; font-size: .95rem; }
 /* A long name is cut short. */
 .user-name { display: grid; flex: 1; min-width: 0; line-height: 1.35; }
 .user-name b { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-weight: 600; }

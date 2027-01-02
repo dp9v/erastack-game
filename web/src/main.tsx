@@ -30,7 +30,7 @@ const icons = {
   close: 'M6 6l12 12M18 6L6 18',
   menu: 'M5 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM15 4v16',
   updown: 'M8 9l4-4 4 4M8 15l4 4 4-4',
-  login: 'M14 4h5v16h-5M4 12h11M11 8l4 4-4 4',
+  guest: 'M12 4a4 4 0 1 0 0 8a4 4 0 1 0 0-8M4 21c0-4 3.5-6 8-6s8 2 8 6',
   logout: 'M10 4H5v16h5M9 12h11M16 8l4 4-4 4',
   editor: 'M4 20l1-5L16 4l4 4L9 19z',
   sets: 'M6 8h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2zM8 4h10a2 2 0 0 1 2 2v11',
@@ -103,6 +103,29 @@ function UserBlock({ user }: { user: NonNullable<Config['user']> }) {
   )
 }
 
+/** In place of the account: a visitor can play as a guest, or get an account. */
+function GuestBlock() {
+  const { t } = useTranslation()
+  return (
+    <>
+      <div className="guest">
+        <span className="avatar">
+          <Icon name="guest" />
+        </span>
+        <b>{t('nav.guest')}</b>
+      </div>
+      <div className="guest-actions">
+        <Link className="button" to="/login">
+          {t('nav.login')}
+        </Link>
+        <Link className="button quiet" to="/login?new=1">
+          {t('nav.register')}
+        </Link>
+      </div>
+    </>
+  )
+}
+
 function MenuLink({ to, icon, children }: { to: string; icon: keyof typeof icons; children: ReactNode }) {
   return (
     <NavLink to={to} className={({ isActive }) => (isActive ? 'menu-item active' : 'menu-item')}>
@@ -123,9 +146,7 @@ function MenuContent() {
         {user ? (
           <UserBlock user={user} />
         ) : (
-          <MenuLink to="/login" icon="login">
-            {t('nav.login')}
-          </MenuLink>
+          <GuestBlock />
         )}
       </div>
       <nav>

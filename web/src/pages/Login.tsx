@@ -9,8 +9,8 @@ const names: Record<string, string> = { github: 'GitHub', google: 'Google', yand
 export function Login() {
   const { t } = useTranslation()
   const { config, reload } = useApp()
-  const [params] = useSearchParams()
-  const [creating, setCreating] = useState(false)
+  const [params, setParams] = useSearchParams()
+  const creating = params.has('new')
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const { busy, error, run } = useTask()
@@ -55,7 +55,7 @@ export function Login() {
           ))}
         </div>
       )}
-      <button className="link" onClick={() => setCreating(!creating)}>
+      <button className="link" onClick={() => setParams(creating ? {} : { new: '1' }, { replace: true })}>
         {creating ? t('login.haveAccount') : t('login.noAccount')}
       </button>
     </main>

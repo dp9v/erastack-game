@@ -66,7 +66,13 @@ test('the menu is a sidebar on a wide screen and slides over a narrow one', asyn
   await logout.click()
   await expect(page).toHaveURL(/\/$/)
   await openMenu(page)
-  await expect(panel.getByRole('link', { name: 'Войти' })).toBeVisible()
+  await expect(panel.getByText('Гость')).toBeVisible()
+  await fitsWidth(page)
+  await panel.getByRole('link', { name: 'Регистрация' }).click()
+  await expect(page.getByRole('heading', { name: 'Создать аккаунт' })).toBeVisible()
+  await openMenu(page)
+  await panel.getByRole('link', { name: 'Войти' }).click()
+  await expect(page.getByRole('heading', { name: 'Войти' })).toBeVisible()
 })
 
 test('the menu button stays next to the sidebar on a big screen', async ({ page, isMobile }) => {

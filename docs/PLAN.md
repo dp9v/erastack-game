@@ -294,7 +294,7 @@ the logo with the title and the menu button. There is no footer.
 
 The menu takes the whole height on the right. From top to bottom it has:
 - the first letter of the username, the username and the role (player or administrator); a click on them shows
-  "Log out". A guest sees "Log in" instead;
+  "Log out". A guest sees "Guest" instead, with the buttons "Log in" and "Sign up";
 - the links to the card editor, "My sets" and Administration, with icons;
 - the choice of the interface language;
 - the version of the build (the release or snapshot number, or `dev` for a local build) and a link to the developer's
